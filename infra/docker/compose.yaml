@@ -1,0 +1,27 @@
+# Local development infrastructure. Works with `podman compose` and `docker compose`.
+# Run through the root scripts: `pnpm db:up`, `pnpm db:down`, `pnpm db:reset`.
+name: adventure-buddy
+
+services:
+  postgres:
+    image: docker.io/library/postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: adventure_buddy
+      # Local-only development password. Never reuse it outside this compose file.
+      POSTGRES_PASSWORD: local_dev_only
+      POSTGRES_DB: adventure_buddy
+    ports:
+      # Bind to loopback only so the database is not reachable from the network.
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # PostgreSQL 18+ images keep data under /var/lib/postgresql/<major>/.
+      - pgdata:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U adventure_buddy -d adventure_buddy']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  pgdata:

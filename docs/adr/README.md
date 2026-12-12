@@ -1,0 +1,10 @@
+# Architecture decision records
+
+| ADR                                     | Title                          | Status   |
+| --------------------------------------- | ------------------------------ | -------- |
+| [0001](0001-fastify-http-framework.md)  | Fastify as the HTTP framework  | Accepted |
+| [0002](0002-toolchain-and-versions.md)  | Toolchain and version baseline | Accepted |
+| [0003](0003-local-container-runtime.md) | Local container runtime        | Accepted |
+
+Pending (see `docs/ARCHITECTURE.md` §10): authentication/session strategy, content format and
+versioning, private media delivery, PWA caching boundaries, hosting and object storage.

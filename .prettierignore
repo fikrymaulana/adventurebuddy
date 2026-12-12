@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+LICENSE
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Owner-authored planning documents: keep their original formatting.
+AGENTS.md
+CLAUDE.md
+docs/*.md

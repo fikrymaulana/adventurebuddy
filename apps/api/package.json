@@ -1,0 +1,25 @@
+{
+  "name": "@adventure-buddy/api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env --conditions=@adventure-buddy/source src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file-if-exists=../../.env dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --exclude '**/*.int.test.ts'",
+    "test:integration": "vitest run int.test"
+  },
+  "dependencies": {
+    "@adventure-buddy/contracts": "workspace:*",
+    "@adventure-buddy/database": "workspace:*",
+    "@fastify/helmet": "13.2.1",
+    "fastify": "5.12.9",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@adventure-buddy/config": "workspace:*"
+  }
+}

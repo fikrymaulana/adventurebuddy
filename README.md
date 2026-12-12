@@ -1,0 +1,87 @@
+# Adventure Buddy 2.0
+
+Turning screen time into real-world exploration. A character-led PWA that guides children
+(approximately 4–8) through safe real-world activities using voice, visuals, and touch.
+
+## Confirmed product decisions
+
+- Platform: responsive Progressive Web App (PWA)
+- Child interaction: hybrid voice, visual, and touch
+- Proprietary content: server-side delivery
+- Scope: redesign, not a direct port of the hackathon MVP
+- Primary coding agent: Claude Code
+- Backend: Node.js + TypeScript
+
+## Core boundary
+
+The public repository contains the reusable application, engine, schemas, and a separately authored
+demo pack. The private repository contains proprietary storylines, dialogue, character definitions,
+original artwork, animations, and audio. Production scenarios are evaluated on the server; the
+browser receives only the current interaction. See `CONTENT-NOTICE.md`.
+
+## Quickstart
+
+Requirements: Node.js 26 (`nvm use` reads `.nvmrc`), pnpm 12 (switches to the pinned version
+automatically), and Podman or Docker with Compose.
+
+```bash
+nvm use
+pnpm install
+cp .env.example .env
+pnpm db:up          # PostgreSQL 18 on 127.0.0.1:5432
+pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
+```
+
+Open http://127.0.0.1:5173. The page should say **Server ready**.
+
+No private content, credentials, or private repository access is required.
+
+## Commands
+
+| Command                                              | Purpose                                                               |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`                                           | Run API and web dev servers                                           |
+| `pnpm build`                                         | Build all packages and apps                                           |
+| `pnpm lint` / `pnpm format:check` / `pnpm typecheck` | Static checks                                                         |
+| `pnpm test`                                          | Unit tests (no database needed)                                       |
+| `pnpm test:integration`                              | Tests against PostgreSQL (`pnpm db:up` first)                         |
+| `pnpm test:e2e`                                      | Playwright smoke tests (`pnpm exec playwright install chromium` once) |
+| `pnpm check:content`                                 | Block private content markers, keys, and secrets                      |
+| `pnpm db:up` / `db:down` / `db:reset` / `db:logs`    | Local database (`db:reset` deletes local data)                        |
+
+## Repository layout
+
+```text
+apps/api                 Fastify API (health endpoints in Phase 1)
+apps/web                 React + Vite + Tailwind PWA shell
+packages/config          Shared TypeScript configuration
+packages/contracts       Zod schemas shared by web and API
+packages/database        PostgreSQL pool and connectivity check
+scripts                  Compose wrapper and forbidden-content check
+infra/docker             Local PostgreSQL via Compose
+e2e                      Playwright tests
+docs                     Product, architecture, and ADRs (docs/adr)
+```
+
+Planned packages (`adventure-engine`, `content-provider`, `test-fixtures`) and
+`examples/demo-content` are added in their phases.
+
+## Documents
+
+- `docs/PRODUCT-SPECIFICATION.md` — vision, users, journeys, MVP requirements.
+- `docs/ARCHITECTURE.md` — system boundaries, runtime flows, API and data model.
+- `docs/CONTENT-AND-ADVENTURE-ENGINE.md` — content contracts and deterministic engine.
+- `docs/SECURITY-PRIVACY.md` — IP separation, child privacy, security controls.
+- `docs/REPOSITORY-SETUP.md` — monorepo structure and development setup.
+- `docs/PHASED-AI-CODING-PLAN.md` — staged implementation instructions for Claude Code.
+- `docs/ACCEPTANCE-TEST-PLAN.md` — quality gates and release checklist.
+- `docs/adr/` — architecture decision records.
+- `CLAUDE.md` and `AGENTS.md` — persistent coding-agent instructions.
+
+This is a proposed baseline. Validate legal, privacy, hosting, and operational requirements before
+production.
+
+## Licence
+
+Code: Apache-2.0 (`LICENSE`). Proprietary Adventure Buddy content is not part of this repository
+and is not covered by this licence (`CONTENT-NOTICE.md`).

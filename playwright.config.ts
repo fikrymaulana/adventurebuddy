@@ -1,0 +1,36 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const isCI = Boolean(process.env.CI);
+
+/**
+ * End-to-end tests run the real API and web dev servers against the local (or CI) database.
+ * Locally: `pnpm db:up` first. Already-running dev servers are reused.
+ */
+export default defineConfig({
+  testDir: './e2e',
+  forbidOnly: isCI,
+  retries: isCI ? 1 : 0,
+  reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: 'http://127.0.0.1:5173',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'tablet-chromium', use: { ...devices['Galaxy Tab S9'] } },
+  ],
+  webServer: [
+    {
+      command: 'pnpm --filter @adventure-buddy/api dev',
+      url: 'http://127.0.0.1:3000/api/v1/health/live',
+      reuseExistingServer: !isCI,
+      timeout: 30_000,
+    },
+    {
+      command: 'pnpm --filter @adventure-buddy/web dev',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !isCI,
+      timeout: 30_000,
+    },
+  ],
+});

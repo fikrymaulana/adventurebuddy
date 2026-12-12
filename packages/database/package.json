@@ -1,0 +1,26 @@
+{
+  "name": "@adventure-buddy/database",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@adventure-buddy/source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --exclude '**/*.int.test.ts'",
+    "test:integration": "vitest run --passWithNoTests int.test"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@adventure-buddy/config": "workspace:*",
+    "@types/pg": "8.23.1"
+  }
+}

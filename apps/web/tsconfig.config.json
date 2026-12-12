@@ -1,0 +1,10 @@
+{
+  "extends": "@adventure-buddy/config/tsconfig.node.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.config.tsbuildinfo"
+  },
+  "include": ["vite.config.ts"]
+}

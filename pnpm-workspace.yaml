@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - scripts
+
+# Pin exact versions when adding dependencies.
+savePrefix: ''
+
+# Supply-chain guard: do not install versions published less than 1 day ago.
+minimumReleaseAge: 1440
