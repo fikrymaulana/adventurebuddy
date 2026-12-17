@@ -31,6 +31,8 @@ jobs:
         env:
           # Newline-separated private names, stored as a repository secret (optional).
           FORBIDDEN_CONTENT_PATTERNS: ${{ secrets.FORBIDDEN_CONTENT_PATTERNS }}
+      - name: Validate content packs
+        run: pnpm content:validate
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck

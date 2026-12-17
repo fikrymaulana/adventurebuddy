@@ -1,0 +1,25 @@
+{
+  "name": "@adventure-buddy/content-provider",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@adventure-buddy/source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "validate": "node --conditions=@adventure-buddy/source src/validate-cli.ts"
+  },
+  "dependencies": {
+    "@adventure-buddy/adventure-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@adventure-buddy/config": "workspace:*"
+  }
+}
