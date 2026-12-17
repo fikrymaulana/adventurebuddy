@@ -6,7 +6,11 @@ import {
   updateChildProfileRequestSchema,
 } from './children.ts';
 import { paginatedSchema, paginationQuerySchema, slugSchema } from './common.ts';
-import { sessionSummarySchema } from './sessions.ts';
+import {
+  sessionConflictResponseSchema,
+  sessionSummarySchema,
+  sessionViewSchema,
+} from './sessions.ts';
 
 const id = '01930000-0000-7000-8000-000000000001';
 const now = '2026-12-17T10:00:00.000Z';
@@ -127,5 +131,45 @@ describe('common contracts', () => {
 
   it.each(['Upper', 'has space', '-leading', 'trailing_', ''])('rejects slug %j', (value) => {
     expect(slugSchema.safeParse(value).success).toBe(false);
+  });
+});
+
+describe('session view contract', () => {
+  const view = {
+    session: {
+      id: '0196a8b0-0000-7000-8000-000000000001',
+      childProfileId: '0196a8b0-0000-7000-8000-000000000002',
+      adventureId: '0196a8b0-0000-7000-8000-000000000003',
+      status: 'active',
+      sessionVersion: 1,
+      startedAt: '2026-01-01T00:00:00.000Z',
+      lastActivityAt: '2026-01-01T00:00:00.000Z',
+      completedAt: null,
+      expiresAt: '2026-01-02T00:00:00.000Z',
+    },
+    step: {
+      status: 'active',
+      interaction: { type: 'completion', text: 'All done!' },
+    },
+  };
+
+  it('accepts the current step with session metadata', () => {
+    expect(sessionViewSchema.parse(view)).toEqual(view);
+    expect(sessionViewSchema.parse({ ...view, step: null }).step).toBeNull();
+  });
+
+  it.each(['currentNodeKey', 'state', 'graph', 'nodes'])('rejects a %s field', (field) => {
+    expect(sessionViewSchema.safeParse({ ...view, [field]: {} }).success).toBe(false);
+    expect(
+      sessionViewSchema.safeParse({ ...view, step: { ...view.step, [field]: {} } }).success,
+    ).toBe(false);
+  });
+
+  it('attaches the current view to a version conflict', () => {
+    const conflict = {
+      error: { code: 'session_conflict', message: 'Out of date.' },
+      current: view,
+    };
+    expect(sessionConflictResponseSchema.parse(conflict)).toEqual(conflict);
   });
 });

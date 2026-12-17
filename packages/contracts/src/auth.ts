@@ -59,6 +59,12 @@ export const API_ERROR_CODES = [
   'not_found',
   'rate_limited',
   'unsupported_media_type',
+  'adventure_unavailable',
+  'session_conflict',
+  'session_paused',
+  'session_ended',
+  'invalid_command',
+  'idempotency_key_reused',
   'internal_error',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
