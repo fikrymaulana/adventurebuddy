@@ -6,7 +6,8 @@ const apiPort = process.env.API_PORT ?? '3000';
 
 /**
  * End-to-end tests run the real API and web dev servers against the local (or CI) database.
- * Locally: `pnpm db:up` first. Already-running dev servers are reused.
+ * The `pwa` project runs against the production build (`vite preview`), so the real service
+ * worker is installed (ADR 0008). Locally: `pnpm db:up` first. Running servers are reused.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -19,8 +20,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
-    { name: 'tablet-chromium', use: { ...devices['Galaxy Tab S9'] } },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, testIgnore: /pwa\.spec\.ts/ },
+    {
+      name: 'tablet-chromium',
+      use: { ...devices['Galaxy Tab S9'] },
+      testIgnore: /pwa\.spec\.ts/,
+    },
+    {
+      name: 'pwa',
+      use: { ...devices['Pixel 7'], baseURL: 'http://127.0.0.1:4173' },
+      testMatch: /pwa\.spec\.ts/,
+    },
   ],
   webServer: [
     {
@@ -34,6 +44,13 @@ export default defineConfig({
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: !isCI,
       timeout: 30_000,
+    },
+    {
+      command:
+        'pnpm --filter @adventure-buddy/web build && pnpm --filter @adventure-buddy/web preview',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
     },
   ],
 });

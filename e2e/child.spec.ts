@@ -1,16 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-async function parentWithChild(page: Page) {
-  const email = `e2e-child-${String(Date.now())}-${String(Math.floor(Math.random() * 1e6))}@example.test`;
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Create a new account' }).tap();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('correct horse battery');
-  await page.getByRole('button', { name: 'Create account' }).tap();
-  await page.getByLabel('Nickname').fill('Sky');
-  await page.getByRole('button', { name: 'Add child' }).tap();
-  await expect(page.getByRole('list', { name: 'Child profiles' }).getByText('Sky')).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { parentWithChild } from './helpers.ts';
 
 test('a child plays the demo adventure to the end using touch only', async ({ page }) => {
   await parentWithChild(page);

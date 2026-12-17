@@ -2,7 +2,9 @@
   "extends": "@adventure-buddy/config/tsconfig.node.json",
   "compilerOptions": {
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // Browser tests run code inside the page (page.evaluate).
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
   "include": ["playwright.config.ts", "vitest.shared.ts", "e2e"]
 }
