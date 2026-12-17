@@ -19,6 +19,7 @@
     "test:integration": "pnpm -r test:integration",
     "test:e2e": "playwright test",
     "check:content": "node scripts/src/check-forbidden-content.ts",
+    "check:bundle": "node scripts/src/check-bundle.ts",
     "content:validate": "node --conditions=@adventure-buddy/source packages/content-provider/src/validate-cli.ts",
     "content:publish": "pnpm --filter @adventure-buddy/api content:publish",
     "content:withdraw": "pnpm --filter @adventure-buddy/api content:withdraw",

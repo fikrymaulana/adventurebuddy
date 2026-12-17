@@ -38,6 +38,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: No pack text in the web build
+        run: pnpm check:bundle
       - name: Dependency audit
         run: pnpm audit --audit-level high
 
