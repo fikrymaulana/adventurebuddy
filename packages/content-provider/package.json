@@ -8,6 +8,10 @@
     ".": {
       "@adventure-buddy/source": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "@adventure-buddy/source": "./src/testing.ts",
+      "default": "./dist/testing.js"
     }
   },
   "scripts": {
@@ -17,7 +21,8 @@
     "validate": "node --conditions=@adventure-buddy/source src/validate-cli.ts"
   },
   "dependencies": {
-    "@adventure-buddy/adventure-engine": "workspace:*"
+    "@adventure-buddy/adventure-engine": "workspace:*",
+    "@aws-sdk/client-s3": "3.1191.0"
   },
   "devDependencies": {
     "@adventure-buddy/config": "workspace:*"

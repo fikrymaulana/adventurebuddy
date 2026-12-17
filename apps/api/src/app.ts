@@ -1,4 +1,4 @@
-import type { ContentProvider } from '@adventure-buddy/adventure-engine';
+import type { ContentProvider } from '@adventure-buddy/content-provider';
 import type { Database } from '@adventure-buddy/database';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';

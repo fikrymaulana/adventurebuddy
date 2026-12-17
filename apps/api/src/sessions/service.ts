@@ -2,9 +2,9 @@ import {
   createEngine,
   engineStateSchema,
   type AdventureEngine,
-  type ContentProvider,
   type EngineSession,
 } from '@adventure-buddy/adventure-engine';
+import type { ContentProvider } from '@adventure-buddy/content-provider';
 import {
   adventureCommandSchema,
   type AdventureCommand,

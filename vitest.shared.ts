@@ -6,6 +6,11 @@ const sourceCondition = '@adventure-buddy/source';
 export const sourceConditions = {
   client: [sourceCondition, ...defaultClientConditions],
   server: [sourceCondition, ...defaultServerConditions],
+  /**
+   * For server-only packages: resolve dependencies as Node does. Some (the AWS SDK) list a
+   * bundler-only `module` build before their `node` build, which Node itself cannot load.
+   */
+  node: [sourceCondition, ...defaultServerConditions.filter((condition) => condition !== 'module')],
 };
 
 /**

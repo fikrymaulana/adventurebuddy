@@ -6,7 +6,8 @@
 import { simulatePack } from '@adventure-buddy/adventure-engine';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { ContentIntegrityError, readPackDirectory } from './directory-provider.ts';
+import { readPackDirectory } from './directory-provider.ts';
+import { ContentIntegrityError } from './provider.ts';
 
 const repositoryRoot = resolve(import.meta.dirname, '../../..');
 const targets = process.argv.slice(2);

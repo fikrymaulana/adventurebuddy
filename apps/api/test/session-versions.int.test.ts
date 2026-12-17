@@ -1,5 +1,5 @@
-import { validatePack, type ContentProvider, type Pack } from '@adventure-buddy/adventure-engine';
-import { ContentIntegrityError } from '@adventure-buddy/content-provider';
+import { validatePack, type Pack } from '@adventure-buddy/adventure-engine';
+import { ContentIntegrityError, type ContentProvider } from '@adventure-buddy/content-provider';
 import { sessionViewSchema, type SessionView } from '@adventure-buddy/contracts';
 import { publishContentVersion, withdrawContentVersion } from '@adventure-buddy/database';
 import { createHash } from 'node:crypto';
@@ -40,6 +40,8 @@ const content: ContentProvider = {
     }
     return Promise.resolve(entry.pack);
   },
+  openMedia: () => Promise.resolve(undefined),
+  inspectPack: () => Promise.resolve(undefined),
 };
 
 const { send, register, db } = useApi({ content });
