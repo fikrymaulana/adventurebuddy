@@ -1,7 +1,7 @@
-import { and, asc, eq, getTableColumns, gt, inArray, isNull, sql } from 'drizzle-orm';
-import type { Database } from '../client.ts';
+import { and, asc, eq, getTableColumns, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { postgresError, type Database, type Transaction } from '../client.ts';
 import { childProfiles } from '../schema/accounts.ts';
-import { adventureCatalogue } from '../schema/content.ts';
+import { adventureCatalogue, contentPublications } from '../schema/content.ts';
 import { OPEN_SESSION_STATUSES, type SESSION_STATUSES } from '../schema/enums.ts';
 import { adventureCompletions, adventureSessions } from '../schema/sessions.ts';
 import { appendSessionEvent, type NewSessionEvent } from './events.ts';
@@ -19,26 +19,64 @@ const isOpen = inArray(adventureSessions.status, [...OPEN_SESSION_STATUSES]);
 
 export type CreateSessionResult =
   | { ok: true; session: SessionRecord }
-  | { ok: false; reason: 'child_not_found' | 'adventure_unavailable' };
+  | { ok: false; reason: 'child_not_found' | 'adventure_unavailable' }
+  /** The child already has an open session for this adventure; it is returned to resume. */
+  | { ok: false; reason: 'already_open'; session: SessionRecord };
+
+const ONE_OPEN_CONSTRAINT = 'adventure_sessions_one_open_key';
+
+/** Marks overdue open sessions as expired, recording an event for each. */
+async function expireDue(tx: Transaction, where: ReturnType<typeof and>): Promise<void> {
+  const expired = await tx
+    .update(adventureSessions)
+    .set({
+      status: 'expired',
+      sessionVersion: sql`${adventureSessions.sessionVersion} + 1`,
+    })
+    .where(and(where, isOpen, lte(adventureSessions.expiresAt, sql`now()`)))
+    .returning({ id: adventureSessions.id, sessionVersion: adventureSessions.sessionVersion });
+  for (const session of expired) {
+    await appendSessionEvent(tx, {
+      sessionId: session.id,
+      sequence: session.sessionVersion,
+      event: { eventType: 'session.expired' },
+    });
+  }
+}
+
+/** Expires the session if it is open and past `expiresAt`. Safe to call on every read. */
+export async function expireSessionIfDue(db: Database, sessionId: string): Promise<void> {
+  await db.transaction((tx) => expireDue(tx, eq(adventureSessions.id, sessionId)));
+}
 
 /**
  * Starts a session pinned to `contentVersion` and records its first event, in one transaction.
  * The child must be an active profile of `userId` (also enforced by a composite foreign key) and
- * the adventure must be published at that version.
+ * the adventure must be published at that version. A child has at most one open session per
+ * adventure: an existing one is returned as `already_open` instead (after expiring it if due).
  */
-export async function createSession(
-  db: Database,
-  input: {
-    userId: string;
-    childProfileId: string;
-    adventureId: string;
-    contentVersion: string;
-    currentNodeKey: string;
-    state: Record<string, unknown>;
-    expiresAt: Date;
-    event: NewSessionEvent;
-  },
-): Promise<CreateSessionResult> {
+export async function createSession(db: Database, input: NewSession): Promise<CreateSessionResult> {
+  try {
+    return await insertSession(db, input);
+  } catch (error) {
+    // A concurrent start won the race for the one open session; return that one.
+    if (postgresError(error)?.constraint !== ONE_OPEN_CONSTRAINT) throw error;
+    return insertSession(db, input);
+  }
+}
+
+export interface NewSession {
+  userId: string;
+  childProfileId: string;
+  adventureId: string;
+  contentVersion: string;
+  currentNodeKey: string;
+  state: Record<string, unknown>;
+  expiresAt: Date;
+  event: NewSessionEvent;
+}
+
+async function insertSession(db: Database, input: NewSession): Promise<CreateSessionResult> {
   return db.transaction(async (tx) => {
     const [child] = await tx
       .select({ id: childProfiles.id })
@@ -63,6 +101,14 @@ export async function createSession(
         ),
       );
     if (!adventure) return { ok: false, reason: 'adventure_unavailable' };
+
+    const sameAdventure = and(
+      eq(adventureSessions.childProfileId, input.childProfileId),
+      eq(adventureSessions.adventureId, input.adventureId),
+    );
+    await expireDue(tx, sameAdventure);
+    const [open] = await tx.select().from(adventureSessions).where(and(sameAdventure, isOpen));
+    if (open) return { ok: false, reason: 'already_open', session: open };
 
     const [session] = await tx
       .insert(adventureSessions)
@@ -147,6 +193,8 @@ export async function applySessionTransition(
       currentNodeKey: string;
       state: Record<string, unknown>;
       status: Extract<SessionStatus, 'active' | 'paused' | 'completed' | 'abandoned'>;
+      /** New expiry, for sessions that stay open (sliding inactivity window). */
+      expiresAt?: Date;
     };
     event: NewSessionEvent;
     rewardKey?: string;
@@ -163,6 +211,7 @@ export async function applySessionTransition(
         sessionVersion: sql`${adventureSessions.sessionVersion} + 1`,
         lastActivityAt: sql`now()`,
         ...(completing ? { completedAt: sql`now()` } : {}),
+        ...(input.next.expiresAt ? { expiresAt: input.next.expiresAt } : {}),
       })
       .where(
         and(
@@ -212,4 +261,53 @@ export async function applySessionTransition(
     }
     return { ok: true, session };
   });
+}
+
+/** A session with what is needed to load its pinned pack. Server-only. */
+export interface SessionContext {
+  session: SessionRecord;
+  contentKey: string;
+  /** The pinned version's publication; `withdrawn` ends the session. */
+  publication: { status: 'draft' | 'published' | 'withdrawn'; checksum: string };
+}
+
+/**
+ * Loads a session owned by `userId` (child profile not deleted), first expiring it if overdue,
+ * together with the content key and the publication of its pinned version.
+ */
+export async function findSessionContext(
+  db: Database,
+  input: { userId: string; sessionId: string },
+): Promise<SessionContext | undefined> {
+  await expireSessionIfDue(db, input.sessionId);
+  const [row] = await db
+    .select({
+      session: sessionColumns,
+      contentKey: adventureCatalogue.contentKey,
+      publicationStatus: contentPublications.status,
+      checksum: contentPublications.checksum,
+    })
+    .from(adventureSessions)
+    .innerJoin(childProfiles, eq(childProfiles.id, adventureSessions.childProfileId))
+    .innerJoin(adventureCatalogue, eq(adventureCatalogue.id, adventureSessions.adventureId))
+    .innerJoin(
+      contentPublications,
+      and(
+        eq(contentPublications.contentKey, adventureCatalogue.contentKey),
+        eq(contentPublications.version, adventureSessions.contentVersion),
+      ),
+    )
+    .where(
+      and(
+        eq(adventureSessions.id, input.sessionId),
+        eq(adventureSessions.userId, input.userId),
+        isNull(childProfiles.deletedAt),
+      ),
+    );
+  if (!row) return undefined;
+  return {
+    session: row.session,
+    contentKey: row.contentKey,
+    publication: { status: row.publicationStatus, checksum: row.checksum },
+  };
 }

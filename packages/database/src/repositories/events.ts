@@ -5,6 +5,9 @@ import { adventureEvents, adventureSessions } from '../schema/sessions.ts';
 export interface NewSessionEvent {
   eventType: string;
   metadata?: Record<string, unknown>;
+  /** Present for client commands: the retry key and a hash of the command it identified. */
+  idempotencyKey?: string;
+  commandHash?: string;
 }
 
 export interface SessionEvent {
@@ -27,7 +30,31 @@ export async function appendSessionEvent(
     sequence: input.sequence,
     eventType: input.event.eventType,
     metadata: input.event.metadata ?? {},
+    idempotencyKey: input.event.idempotencyKey ?? null,
+    commandHash: input.event.commandHash ?? null,
   });
+}
+
+/**
+ * The command previously accepted under this retry key, if any. Callers check the session's
+ * owner before calling.
+ */
+export async function findCommandReceipt(
+  db: Database,
+  input: { sessionId: string; idempotencyKey: string },
+): Promise<{ commandHash: string; sequence: number } | undefined> {
+  const [row] = await db
+    .select({ commandHash: adventureEvents.commandHash, sequence: adventureEvents.sequence })
+    .from(adventureEvents)
+    .where(
+      and(
+        eq(adventureEvents.sessionId, input.sessionId),
+        eq(adventureEvents.idempotencyKey, input.idempotencyKey),
+      ),
+    );
+  return row?.commandHash == null
+    ? undefined
+    : { commandHash: row.commandHash, sequence: row.sequence };
 }
 
 /** A session's events in order, only if the session belongs to `userId`. */

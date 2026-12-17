@@ -1,0 +1,6 @@
+ALTER TABLE "adventure_events" ADD COLUMN "idempotency_key" text;--> statement-breakpoint
+ALTER TABLE "adventure_events" ADD COLUMN "command_hash" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "adventure_events_session_idempotency_key" ON "adventure_events" USING btree ("session_id","idempotency_key") WHERE "adventure_events"."idempotency_key" IS NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "adventure_sessions_one_open_key" ON "adventure_sessions" USING btree ("child_profile_id","adventure_id") WHERE "adventure_sessions"."status" IN ('active', 'paused');--> statement-breakpoint
+ALTER TABLE "adventure_events" ADD CONSTRAINT "adventure_events_idempotency_key_format" CHECK ("adventure_events"."idempotency_key" IS NULL OR "adventure_events"."idempotency_key" ~ '^[A-Za-z0-9_-]{16,64}$');--> statement-breakpoint
+ALTER TABLE "adventure_events" ADD CONSTRAINT "adventure_events_command_hash_format" CHECK (("adventure_events"."idempotency_key" IS NULL) = ("adventure_events"."command_hash" IS NULL) AND ("adventure_events"."command_hash" IS NULL OR "adventure_events"."command_hash" ~ '^[0-9a-f]{64}$'));
