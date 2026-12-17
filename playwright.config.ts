@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = Boolean(process.env.CI);
+// Set API_PORT (and API_PROXY_TARGET to match) when port 3000 is taken on this machine.
+const apiPort = process.env.API_PORT ?? '3000';
 
 /**
  * End-to-end tests run the real API and web dev servers against the local (or CI) database.
@@ -22,7 +24,7 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @adventure-buddy/api dev',
-      url: 'http://127.0.0.1:3000/api/v1/health/live',
+      url: `http://127.0.0.1:${apiPort}/api/v1/health/live`,
       reuseExistingServer: !isCI,
       timeout: 30_000,
     },

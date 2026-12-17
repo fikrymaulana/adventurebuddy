@@ -1,46 +1,50 @@
-import { useEffect, useState } from 'react';
-import { fetchReadiness } from './api/health.ts';
+import type { CurrentUserResponse } from '@adventure-buddy/contracts';
+import { useCallback, useEffect, useState } from 'react';
+import { getCurrentUser } from './api/parent.ts';
+import { AuthScreen } from './parent/AuthScreen.tsx';
+import { Dashboard } from './parent/Dashboard.tsx';
+import { ServerStatus } from './ServerStatus.tsx';
 
-type ApiStatus = 'checking' | 'ready' | 'unavailable';
-
-const statusText: Record<ApiStatus, string> = {
-  checking: 'Checking the server…',
-  ready: 'Server ready',
-  unavailable: 'Server unavailable',
-};
-
-const statusStyle: Record<ApiStatus, string> = {
-  checking: 'bg-slate-100 text-slate-800',
-  ready: 'bg-emerald-100 text-emerald-900',
-  unavailable: 'bg-rose-100 text-rose-900',
-};
+type Session =
+  { state: 'checking' } | { state: 'signedOut' } | { state: 'signedIn'; user: CurrentUserResponse };
 
 export function App() {
-  const [status, setStatus] = useState<ApiStatus>('checking');
+  const [session, setSession] = useState<Session>({ state: 'checking' });
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchReadiness(controller.signal).then((readiness) => {
+    void getCurrentUser(controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      setStatus(readiness?.status === 'ready' ? 'ready' : 'unavailable');
+      setSession(result.ok ? { state: 'signedIn', user: result.data } : { state: 'signedOut' });
     });
     return () => {
       controller.abort();
     };
   }, []);
 
+  const signOut = useCallback(() => {
+    setSession({ state: 'signedOut' });
+  }, []);
+
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-amber-50 p-6 text-center text-slate-900">
-      <h1 className="text-4xl font-bold tracking-tight">Adventure Buddy</h1>
-      <p className="max-w-md text-lg text-slate-700">
-        Development build. The adventure experience arrives in later phases.
-      </p>
-      <p
-        role="status"
-        className={`rounded-full px-5 py-2 text-base font-semibold ${statusStyle[status]}`}
-      >
-        {statusText[status]}
-      </p>
-    </main>
+    <div className="flex min-h-dvh flex-col items-center gap-8 bg-amber-50 p-6 text-center text-slate-900">
+      <header>
+        <h1 className="text-4xl font-bold tracking-tight">Adventure Buddy</h1>
+      </header>
+      <main className="flex w-full flex-1 flex-col items-center">
+        {session.state === 'checking' && <p>Loading…</p>}
+        {session.state === 'signedOut' && (
+          <AuthScreen
+            onSignedIn={(user) => {
+              setSession({ state: 'signedIn', user });
+            }}
+          />
+        )}
+        {session.state === 'signedIn' && <Dashboard user={session.user} onSignedOut={signOut} />}
+      </main>
+      <footer>
+        <ServerStatus />
+      </footer>
+    </div>
   );
 }

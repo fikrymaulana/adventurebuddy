@@ -33,7 +33,8 @@ pnpm db:migrate     # create the tables
 pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
 ```
 
-Open http://127.0.0.1:5173. The page should say **Server ready**.
+Open http://127.0.0.1:5173, create a parent account and add a child profile. The footer should say
+**Server ready**. If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
 
 No private content, credentials, or private repository access is required.
 
@@ -55,8 +56,8 @@ No private content, credentials, or private repository access is required.
 ## Repository layout
 
 ```text
-apps/api                 Fastify API (health endpoints in Phase 1)
-apps/web                 React + Vite + Tailwind PWA shell
+apps/api                 Fastify API: health, parent auth, child profiles
+apps/web                 React + Vite + Tailwind PWA: parent sign-in and dashboard
 packages/config          Shared TypeScript configuration
 packages/contracts       Zod schemas shared by web and API
 packages/database        Drizzle schema, SQL migrations, repositories
