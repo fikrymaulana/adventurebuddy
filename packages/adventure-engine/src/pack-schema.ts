@@ -10,6 +10,7 @@ import {
   SUPERVISION_LEVELS,
 } from '@adventure-buddy/contracts';
 import { z } from 'zod';
+import { MEDIA_PATH_PATTERN, MEDIA_TYPES, mediaExtension } from './media-types.ts';
 
 export const PACK_SCHEMA_VERSION = 1;
 export const MAX_NODES = 200;
@@ -194,9 +195,9 @@ export type PackNode = z.infer<typeof nodeSchema>;
 
 const assetSchema = z
   .object({
-    kind: z.enum(['image', 'audio', 'lottie']),
-    /** Content-hashed path: no descriptive file names. */
-    path: z.string().regex(/^media\/[0-9a-f]{16,64}\.(?:png|webp|svg|mp3|ogg|json)$/),
+    kind: z.enum(['image', 'audio']),
+    /** Content-hashed path: no descriptive file names. png, webp or mp3 (ADR 0007). */
+    path: z.string().regex(MEDIA_PATH_PATTERN),
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
     bytes: z
       .number()
@@ -205,7 +206,14 @@ const assetSchema = z
       .max(5 * 1024 * 1024),
     altKey: stringKeySchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (asset) => {
+      const extension = mediaExtension(asset.path);
+      return extension !== undefined && MEDIA_TYPES[extension].kind === asset.kind;
+    },
+    { error: 'the file type does not match the asset kind', path: ['path'] },
+  );
 export type PackAsset = z.infer<typeof assetSchema>;
 
 export const packSchema = z

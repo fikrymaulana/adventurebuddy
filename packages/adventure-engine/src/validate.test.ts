@@ -47,6 +47,30 @@ describe('validatePack', () => {
       /options/,
     ],
     [
+      'an SVG asset',
+      (p: any) =>
+        (p.assets.logo = {
+          kind: 'image',
+          path: `media/${'a'.repeat(16)}.svg`,
+          sha256: 'b'.repeat(64),
+          bytes: 10,
+          altKey: 'manifest.title',
+        }),
+      /assets\.logo\.path/,
+    ],
+    [
+      'audio declared as an image',
+      (p: any) =>
+        (p.assets.chime = {
+          kind: 'image',
+          path: `media/${'a'.repeat(16)}.mp3`,
+          sha256: 'b'.repeat(64),
+          bytes: 10,
+          altKey: 'manifest.title',
+        }),
+      /does not match the asset kind/,
+    ],
+    [
       'a question with four retries',
       (p: any) => (p.nodes['colour-mix'].maxAttempts = 4),
       /maxAttempts/,

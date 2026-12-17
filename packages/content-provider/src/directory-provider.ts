@@ -1,5 +1,7 @@
 import {
+  hasMediaSignature,
   keySchema,
+  mediaExtension,
   validatePack,
   type ContentProvider,
   type Pack,
@@ -25,6 +27,10 @@ export async function checkAssetFiles(packDirectory: string, pack: Pack): Promis
       const bytes = await readFile(join(packDirectory, asset.path));
       if (bytes.length !== asset.bytes) issues.push(`assets.${key}: size does not match`);
       if (packChecksum(bytes) !== asset.sha256) issues.push(`assets.${key}: sha256 does not match`);
+      const extension = mediaExtension(asset.path);
+      if (extension && !hasMediaSignature(extension, bytes)) {
+        issues.push(`assets.${key}: file content is not ${extension}`);
+      }
     } catch {
       issues.push(`assets.${key}: file ${asset.path} not found`);
     }

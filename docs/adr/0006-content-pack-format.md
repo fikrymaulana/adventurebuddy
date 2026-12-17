@@ -41,7 +41,7 @@ pack.json
 │                  supervision, setting, parent preview key  (feeds the catalogue)
 ├── strings        { "<locale>": { "<stringKey>": "text" } }
 ├── characters     key, display-name key, allowed expressions, portrait asset keys
-├── assets         key, kind (image | audio | lottie), path, sha256, bytes, alt-text key
+├── assets         key, kind (image | audio), path, sha256, bytes, alt-text key (types: ADR 0007)
 ├── variables      name → allowed values (enumerated, no free-form values)
 ├── startNode
 └── nodes          key → one of the seven interaction types
