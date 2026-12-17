@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "contentKey": "colour-hunt",
+  "version": "1.0.0",
+  "defaultLocale": "en",
+  "manifest": {
+    "titleKey": "manifest.title",
+    "summaryKey": "manifest.summary",
+    "parentPreviewKey": "manifest.parent-preview",
+    "ageBands": ["4-5", "6-8"],
+    "estimatedMinutes": 10,
+    "activityCategories": ["observation", "movement"],
+    "materialKeys": [],
+    "supervisionLevel": "adult_nearby",
+    "setting": "indoor"
+  },
+  "strings": {
+    "en": {
+      "manifest.title": "Colour Hunt",
+      "manifest.summary": "A short hunt for colours and soft things in one room at home.",
+      "manifest.parent-preview": "Your child walks around one room to find something red or blue, looks for something soft, answers a colour question and earns a star. Please stay in the room and clear the floor first. About 10 minutes.",
+      "guide.name": "Your Guide",
+      "welcome.text": "Hello, explorer! Today we are going on a colour hunt in this room. Ask your grown-up to stay close by.",
+      "common.next": "Let's go!",
+      "common.done": "I found it!",
+      "common.skip": "Skip this one",
+      "common.continue": "Next",
+      "pick.prompt": "Which colour shall we hunt for first?",
+      "pick.red": "Red",
+      "pick.blue": "Blue",
+      "find-red.instructions": "Walk slowly around the room and find something red. Point to it when you see it!",
+      "find-blue.instructions": "Walk slowly around the room and find something blue. Point to it when you see it!",
+      "find.parent-note": "Your child walks around one room looking for a colour. Clear toys from the floor first and stay in the room.",
+      "find.stop": "Feeling tired, or something does not feel right? Stop and go to your grown-up.",
+      "find.accessibility": "You can also look from where you are sitting and point to something.",
+      "soft.prompt": "Now look around without touching. Can you see something soft, like a cushion or a blanket?",
+      "soft.parent-note": "Your child looks around the room from where they are. Nothing to climb or reach for.",
+      "soft.stop": "If you want to stop, that is OK. Tell your grown-up.",
+      "mix.prompt": "Here is a colour puzzle! What colour do you get when you mix blue and yellow?",
+      "mix.green": "Green",
+      "mix.red": "Red",
+      "mix.purple": "Purple",
+      "mix.retry": "Good thinking! Here is a clue: it is the colour of grass and leaves.",
+      "star-explorer.text": "You found your colour! Here is your Colour Explorer star.",
+      "star-helper.text": "Great looking and thinking! Here is your Super Helper star.",
+      "finish.text": "Colour hunt complete! Tell your grown-up what you found."
+    }
+  },
+  "characters": {
+    "guide": { "nameKey": "guide.name", "expressions": ["happy", "curious"] }
+  },
+  "assets": {},
+  "variables": {},
+  "flags": [],
+  "startNode": "welcome",
+  "nodes": {
+    "welcome": {
+      "type": "dialogue",
+      "character": { "key": "guide", "expression": "happy" },
+      "textKey": "welcome.text",
+      "continueLabelKey": "common.next",
+      "next": "pick-colour"
+    },
+    "pick-colour": {
+      "type": "choice",
+      "character": { "key": "guide", "expression": "curious" },
+      "promptKey": "pick.prompt",
+      "options": [
+        { "key": "red", "labelKey": "pick.red", "next": "find-red" },
+        { "key": "blue", "labelKey": "pick.blue", "next": "find-blue" }
+      ]
+    },
+    "find-red": {
+      "type": "physical_activity",
+      "character": { "key": "guide", "expression": "happy" },
+      "activityKey": "find-red",
+      "instructionKey": "find-red.instructions",
+      "doneLabelKey": "common.done",
+      "skipLabelKey": "common.skip",
+      "safety": {
+        "ageBands": ["4-5", "6-8"],
+        "supervisionLevel": "adult_nearby",
+        "setting": "indoor",
+        "intensity": "light",
+        "materialKeys": [],
+        "hazards": ["tripping"],
+        "parentNoteKey": "find.parent-note",
+        "stopInstructionKey": "find.stop",
+        "accessibilityKey": "find.accessibility"
+      },
+      "next": "look-soft",
+      "skipTo": "look-soft"
+    },
+    "find-blue": {
+      "type": "physical_activity",
+      "character": { "key": "guide", "expression": "happy" },
+      "activityKey": "find-blue",
+      "instructionKey": "find-blue.instructions",
+      "doneLabelKey": "common.done",
+      "skipLabelKey": "common.skip",
+      "safety": {
+        "ageBands": ["4-5", "6-8"],
+        "supervisionLevel": "adult_nearby",
+        "setting": "indoor",
+        "intensity": "light",
+        "materialKeys": [],
+        "hazards": ["tripping"],
+        "parentNoteKey": "find.parent-note",
+        "stopInstructionKey": "find.stop",
+        "accessibilityKey": "find.accessibility"
+      },
+      "next": "look-soft",
+      "skipTo": "look-soft"
+    },
+    "look-soft": {
+      "type": "observation",
+      "character": { "key": "guide", "expression": "curious" },
+      "activityKey": "look-soft",
+      "promptKey": "soft.prompt",
+      "doneLabelKey": "common.done",
+      "skipLabelKey": "common.skip",
+      "safety": {
+        "ageBands": ["4-5", "6-8"],
+        "supervisionLevel": "adult_nearby",
+        "setting": "indoor",
+        "intensity": "calm",
+        "materialKeys": [],
+        "hazards": [],
+        "parentNoteKey": "soft.parent-note",
+        "stopInstructionKey": "soft.stop"
+      },
+      "next": "colour-mix",
+      "skipTo": "colour-mix"
+    },
+    "colour-mix": {
+      "type": "question",
+      "character": { "key": "guide", "expression": "curious" },
+      "promptKey": "mix.prompt",
+      "answers": [
+        { "key": "green", "labelKey": "mix.green", "correct": true },
+        { "key": "red", "labelKey": "mix.red", "correct": false },
+        { "key": "purple", "labelKey": "mix.purple", "correct": false }
+      ],
+      "maxAttempts": 2,
+      "retryKey": "mix.retry",
+      "next": {
+        "branches": [
+          {
+            "when": {
+              "any": [{ "activityCompleted": "find-red" }, { "activityCompleted": "find-blue" }]
+            },
+            "to": "star-explorer"
+          }
+        ],
+        "otherwise": "star-helper"
+      }
+    },
+    "star-explorer": {
+      "type": "reward",
+      "character": { "key": "guide", "expression": "happy" },
+      "textKey": "star-explorer.text",
+      "continueLabelKey": "common.continue",
+      "rewardKey": "colour-explorer",
+      "next": "finish"
+    },
+    "star-helper": {
+      "type": "reward",
+      "character": { "key": "guide", "expression": "happy" },
+      "textKey": "star-helper.text",
+      "continueLabelKey": "common.continue",
+      "rewardKey": "super-helper",
+      "next": "finish"
+    },
+    "finish": {
+      "type": "completion",
+      "character": { "key": "guide", "expression": "happy" },
+      "textKey": "finish.text"
+    }
+  }
+}

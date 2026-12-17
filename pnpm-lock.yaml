@@ -299,7 +299,30 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
 
+  packages/adventure-engine:
+    dependencies:
+      '@adventure-buddy/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@adventure-buddy/config':
+        specifier: workspace:*
+        version: link:../config
+
   packages/config: {}
+
+  packages/content-provider:
+    dependencies:
+      '@adventure-buddy/adventure-engine':
+        specifier: workspace:*
+        version: link:../adventure-engine
+    devDependencies:
+      '@adventure-buddy/config':
+        specifier: workspace:*
+        version: link:../config
 
   packages/contracts:
     dependencies:
