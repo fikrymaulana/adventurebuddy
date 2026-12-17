@@ -3,6 +3,7 @@ import { PG_UNIQUE_VIOLATION, postgresError, type Database } from '../client.ts'
 import { childProfiles, users } from '../schema/accounts.ts';
 import { OPEN_SESSION_STATUSES } from '../schema/enums.ts';
 import { adventureSessions } from '../schema/sessions.ts';
+import { createAuthSession, revokeAllAuthSessions } from './auth-sessions.ts';
 
 /** A parent account without its credential. */
 export interface User {
@@ -69,9 +70,46 @@ export async function findActiveUserWithCredentialByEmail(
   return user;
 }
 
+/** For re-authentication of a signed-in parent (password change, account deletion). */
+export async function findActiveUserWithCredentialById(
+  db: Database,
+  userId: string,
+): Promise<UserWithCredential | undefined> {
+  const [user] = await db
+    .select({ ...userColumns, passwordHash: users.passwordHash })
+    .from(users)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)));
+  return user;
+}
+
 /**
- * Soft-deletes an account and its child profiles, and abandons their open sessions, in one
- * transaction. A later purge job removes the rows (retention policy pending). Returns false when
+ * Replaces the password hash, revokes every login session of the parent and opens a new one for
+ * the caller, in one transaction (ADR 0005). Returns undefined if the account is gone.
+ */
+export async function changePassword(
+  db: Database,
+  input: { userId: string; passwordHash: string; newTokenHash: string; expiresAt: Date },
+): Promise<{ sessionId: string } | undefined> {
+  return db.transaction(async (tx) => {
+    const updated = await tx
+      .update(users)
+      .set({ passwordHash: input.passwordHash, updatedAt: sql`now()` })
+      .where(and(eq(users.id, input.userId), isNull(users.deletedAt)))
+      .returning({ id: users.id });
+    if (updated.length === 0) return undefined;
+    await revokeAllAuthSessions(tx, { userId: input.userId });
+    const session = await createAuthSession(tx, {
+      userId: input.userId,
+      tokenHash: input.newTokenHash,
+      expiresAt: input.expiresAt,
+    });
+    return { sessionId: session.id };
+  });
+}
+
+/**
+ * Soft-deletes an account and its child profiles, abandons their open sessions and revokes every
+ * login session, in one transaction. A later purge job removes the rows (retention policy pending). Returns false when
  * the account does not exist or is already deleted.
  */
 export async function softDeleteUser(db: Database, userId: string): Promise<boolean> {
@@ -95,6 +133,7 @@ export async function softDeleteUser(db: Database, userId: string): Promise<bool
           inArray(adventureSessions.status, [...OPEN_SESSION_STATUSES]),
         ),
       );
+    await revokeAllAuthSessions(tx, { userId });
     return true;
   });
 }

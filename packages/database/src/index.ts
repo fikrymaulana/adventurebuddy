@@ -2,6 +2,7 @@ export * from './check-connection.ts';
 export * from './client.ts';
 export * from './migrate.ts';
 export * from './pool.ts';
+export * from './repositories/auth-sessions.ts';
 export * from './repositories/catalogue.ts';
 export * from './repositories/child-profiles.ts';
 export * from './repositories/completions.ts';

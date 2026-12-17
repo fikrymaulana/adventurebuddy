@@ -12,6 +12,7 @@ const TABLES = [
   'adventure_sessions',
   'adventure_catalogue',
   'content_publications',
+  'auth_sessions',
   'child_profiles',
   'users',
 ];
