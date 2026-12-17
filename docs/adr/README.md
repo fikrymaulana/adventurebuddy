@@ -7,6 +7,6 @@
 | [0003](0003-local-container-runtime.md) | Local container runtime        | Accepted |
 | [0004](0004-drizzle-and-migrations.md)  | Drizzle ORM and migrations     | Accepted |
 | [0005](0005-parent-authentication.md)   | Parent authentication          | Accepted |
+| [0006](0006-content-pack-format.md)     | Content pack format            | Accepted |
 
-Pending (see `docs/ARCHITECTURE.md` §10): content format and
-versioning, private media delivery, PWA caching boundaries, hosting and object storage.
+Pending (see `docs/ARCHITECTURE.md` §10): private media delivery, PWA caching boundaries, hosting and object storage.
