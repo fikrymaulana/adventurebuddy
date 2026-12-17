@@ -68,7 +68,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   // Authenticated and scenario responses must never be cached by browsers or proxies.
   app.addHook('onSend', async (_request, reply) => {
-    reply.header('cache-control', 'no-store');
+    // Routes may set a stricter value (media: `private, no-store`).
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
   });
 
   // Only routes that opt in are limited (credential endpoints).

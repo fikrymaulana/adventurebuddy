@@ -13,7 +13,10 @@ describe('loadConfig', () => {
       databaseUrl: validUrl,
       webOrigins: ['http://127.0.0.1:5173', 'http://localhost:5173'],
       trustProxy: false,
-      contentRoot: expect.stringMatching(/examples\/demo-content$/) as unknown,
+      content: {
+        source: 'directory',
+        root: expect.stringMatching(/examples\/demo-content$/) as unknown,
+      },
       secureCookies: false,
     });
   });
@@ -29,7 +32,7 @@ describe('loadConfig', () => {
       TRUST_PROXY: 'true',
       CONTENT_ROOT: '/srv/content',
     });
-    expect(config.contentRoot).toBe('/srv/content');
+    expect(config.content).toEqual({ source: 'directory', root: '/srv/content' });
     expect(config.webOrigins).toEqual(['https://app.example.test', 'https://www.example.test']);
     expect(config.secureCookies).toBe(true);
     expect(config.trustProxy).toBe(true);
@@ -52,6 +55,30 @@ describe('loadConfig', () => {
         WEB_ORIGIN: 'https://app.example.test',
       }),
     ).toThrow(/CONTENT_ROOT/);
+  });
+
+  it('configures S3 content and requires its bucket and region', () => {
+    expect(() => loadConfig({ DATABASE_URL: validUrl, CONTENT_SOURCE: 's3' })).toThrow(
+      /CONTENT_BUCKET[\s\S]*S3_REGION/,
+    );
+    expect(
+      loadConfig({
+        DATABASE_URL: validUrl,
+        CONTENT_SOURCE: 's3',
+        CONTENT_BUCKET: 'content',
+        CONTENT_PREFIX: 'packs/',
+        S3_REGION: 'eu-west-1',
+      }).content,
+    ).toEqual({ source: 's3', bucket: 'content', prefix: 'packs/', region: 'eu-west-1' });
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: validUrl,
+        CONTENT_SOURCE: 's3',
+        CONTENT_BUCKET: 'content',
+        CONTENT_PREFIX: 'packs',
+        S3_REGION: 'eu-west-1',
+      }),
+    ).toThrow(/CONTENT_PREFIX/);
   });
 
   it('coerces the port from a string', () => {

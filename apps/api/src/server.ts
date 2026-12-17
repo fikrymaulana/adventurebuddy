@@ -1,7 +1,7 @@
-import { createDirectoryContentProvider } from '@adventure-buddy/content-provider';
 import { checkConnection, createDatabase, createPool } from '@adventure-buddy/database';
 import { buildApp, loggerRedactPaths } from './app.ts';
 import { ConfigError, loadConfig, type Config } from './config.ts';
+import { contentProviderFor } from './content/provider.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -27,7 +27,7 @@ const app = await buildApp({
   logger: { level: config.logLevel, redact: loggerRedactPaths },
   checkDatabase: () => checkConnection(pool),
   db: createDatabase(pool),
-  content: createDirectoryContentProvider({ root: config.contentRoot }),
+  content: contentProviderFor(config.content),
   webOrigins: config.webOrigins,
   secureCookies: config.secureCookies,
   trustProxy: config.trustProxy,

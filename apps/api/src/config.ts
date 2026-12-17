@@ -40,8 +40,19 @@ const envSchema = z
     WEB_ORIGIN: originListSchema.optional(),
     /** Set to true only behind a trusted reverse proxy, so client IPs come from X-Forwarded-For. */
     TRUST_PROXY: z.enum(['true', 'false']).default('false'),
-    /** Directory of content packs, `<root>/<contentKey>/pack.json`. Outside the repo for private content. */
+    /** Where packs come from (ADR 0007): a local directory or S3-compatible storage. */
+    CONTENT_SOURCE: z.enum(['directory', 's3']).default('directory'),
+    /** Directory of packs, `<root>/<contentKey>/<version>/`. Outside the repo for private content. */
     CONTENT_ROOT: z.string().min(1).optional(),
+    CONTENT_BUCKET: z.string().min(1).optional(),
+    /** Key prefix inside the bucket, ending in `/` (or empty). */
+    CONTENT_PREFIX: z
+      .string()
+      .regex(/^(?:[A-Za-z0-9._-]+\/)*$/, { error: 'must be empty or end with /' })
+      .default(''),
+    S3_REGION: z.string().min(1).optional(),
+    /** Only for S3-compatible providers other than AWS. */
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && env.WEB_ORIGIN === undefined) {
@@ -51,12 +62,23 @@ const envSchema = z
         message: 'is required in production',
       });
     }
-    if (env.NODE_ENV === 'production' && env.CONTENT_ROOT === undefined) {
+    if (
+      env.CONTENT_SOURCE === 'directory' &&
+      env.NODE_ENV === 'production' &&
+      env.CONTENT_ROOT === undefined
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['CONTENT_ROOT'],
         message: 'is required in production',
       });
+    }
+    if (env.CONTENT_SOURCE === 's3') {
+      for (const name of ['CONTENT_BUCKET', 'S3_REGION'] as const) {
+        if (env[name] === undefined) {
+          context.addIssue({ code: 'custom', path: [name], message: 'is required for s3 content' });
+        }
+      }
     }
   });
 
@@ -68,11 +90,20 @@ export interface Config {
   databaseUrl: string;
   webOrigins: string[];
   trustProxy: boolean;
-  /** Absolute path of the content pack directory. */
-  contentRoot: string;
+  content: ContentConfig;
   /** Secure, `__Host-` prefixed cookies everywhere except local development and tests. */
   secureCookies: boolean;
 }
+
+export type ContentConfig =
+  | { source: 'directory'; root: string }
+  | {
+      source: 's3';
+      bucket: string;
+      prefix: string;
+      region: string;
+      endpoint?: string;
+    };
 
 export class ConfigError extends Error {
   readonly issues: readonly string[];
@@ -104,7 +135,16 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): C
     databaseUrl: parsed.DATABASE_URL,
     webOrigins: parsed.WEB_ORIGIN ?? DEVELOPMENT_WEB_ORIGINS,
     trustProxy: parsed.TRUST_PROXY === 'true',
-    contentRoot: resolve(parsed.CONTENT_ROOT ?? DEMO_CONTENT_ROOT),
+    content:
+      parsed.CONTENT_SOURCE === 's3'
+        ? {
+            source: 's3',
+            bucket: parsed.CONTENT_BUCKET ?? '',
+            prefix: parsed.CONTENT_PREFIX,
+            region: parsed.S3_REGION ?? '',
+            ...(parsed.S3_ENDPOINT ? { endpoint: parsed.S3_ENDPOINT } : {}),
+          }
+        : { source: 'directory', root: resolve(parsed.CONTENT_ROOT ?? DEMO_CONTENT_ROOT) },
     secureCookies: parsed.NODE_ENV === 'production',
   };
 }

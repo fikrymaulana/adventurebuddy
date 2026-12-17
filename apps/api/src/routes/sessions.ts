@@ -7,10 +7,15 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../auth/session.ts';
+import { errorBody } from '../errors.ts';
 import type { SessionService } from '../sessions/service.ts';
 import type { ZodTypeProvider } from '../zod.ts';
 
 const paramsSchema = z.object({ sessionId: idSchema }).strict();
+/** A content-hashed media file name; anything else is a 400 before any lookup. */
+const mediaParamsSchema = z
+  .object({ sessionId: idSchema, file: z.string().regex(/^[0-9a-f]{16,64}\.(?:png|webp|mp3)$/) })
+  .strict();
 
 /**
  * Adventure sessions. The server owns the session: the browser sends intent and receives only
@@ -57,6 +62,42 @@ export function sessionRoutes(app: FastifyInstance, { sessions }: { sessions: Se
     async (request) => {
       const { userId } = requireAuth(request);
       return sessions.command(userId, request.params.sessionId, request.body);
+    },
+  );
+
+  api.get(
+    '/api/v1/adventure-sessions/:sessionId/media/:file',
+    { schema: { params: mediaParamsSchema } },
+    async (request, reply) => {
+      const { userId } = requireAuth(request);
+      const result = await sessions.media(
+        userId,
+        request.params.sessionId,
+        request.params.file,
+        request.headers.range,
+      );
+      void reply
+        .header('cache-control', 'private, no-store')
+        .header('accept-ranges', 'bytes')
+        .header('content-disposition', 'inline');
+      if (result.unsatisfiable) {
+        return reply
+          .code(416)
+          .header('content-range', `bytes */${String(result.size)}`)
+          .send(errorBody('bad_request', 'The requested range is not available.'));
+      }
+      const { media } = result;
+      void reply.header('content-type', media.contentType);
+      if (media.range) {
+        const { start, end } = media.range;
+        void reply
+          .code(206)
+          .header('content-range', `bytes ${String(start)}-${String(end)}/${String(media.size)}`)
+          .header('content-length', String(end - start + 1));
+      } else {
+        void reply.code(200).header('content-length', String(media.size));
+      }
+      return reply.send(media.body);
     },
   );
 

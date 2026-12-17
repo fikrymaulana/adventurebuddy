@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=../../.env dist/server.js",
     "content:publish": "node --env-file-if-exists=../../.env --conditions=@adventure-buddy/source src/content/publish-cli.ts",
+    "content:withdraw": "node --env-file-if-exists=../../.env --conditions=@adventure-buddy/source src/content/withdraw-cli.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --exclude '**/*.int.test.ts'",
     "test:integration": "vitest run --config vitest.integration.config.ts"

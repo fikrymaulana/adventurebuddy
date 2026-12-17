@@ -3,8 +3,9 @@ import {
   engineStateSchema,
   type AdventureEngine,
   type EngineSession,
+  type PackAsset,
 } from '@adventure-buddy/adventure-engine';
-import type { ContentProvider } from '@adventure-buddy/content-provider';
+import type { ByteRange, ContentProvider } from '@adventure-buddy/content-provider';
 import {
   adventureCommandSchema,
   type AdventureCommand,
@@ -78,12 +79,40 @@ export function commandHash(request: SessionCommandRequest): string {
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
 
+/** The URL of a media file, scoped to one session (ADR 0007 §3). No bucket or asset keys. */
+export function mediaUrl(sessionId: string, path: string): string {
+  return `/api/v1/adventure-sessions/${sessionId}/media/${path.replace(/^media\//, '')}`;
+}
+
 /** The engine-facing part of a command request: the command without version and retry key. */
 function commandOf(request: SessionCommandRequest): AdventureCommand {
   const fields = Object.entries(request).filter(
     ([key]) => key !== 'idempotencyKey' && key !== 'expectedSessionVersion',
   );
   return adventureCommandSchema.parse(Object.fromEntries(fields));
+}
+
+/**
+ * Reads a single `bytes=` range (RFC 9110). Multiple ranges or malformed headers are ignored, so
+ * the whole file is sent; a range outside the file is unsatisfiable.
+ */
+export function parseRange(
+  header: string | undefined,
+  size: number,
+): ByteRange | 'unsatisfiable' | undefined {
+  const match = header === undefined ? null : /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match) return undefined;
+  const [, first = '', last = ''] = match;
+  if (first === '' && last === '') return undefined;
+  if (first === '') {
+    const length = Number(last);
+    if (length === 0) return 'unsatisfiable';
+    return { start: Math.max(0, size - length), end: size - 1 };
+  }
+  const start = Number(first);
+  const end = last === '' ? size - 1 : Math.min(Number(last), size - 1);
+  if (start >= size || start > end) return 'unsatisfiable';
+  return { start, end };
 }
 
 export function createSessionService({ db, content, now = () => new Date() }: SessionServiceDeps) {
@@ -96,18 +125,29 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
     return createEngine(pack);
   }
 
-  function view(engine: AdventureEngine, contentKey: string, session: SessionRecord): SessionView {
+  function view(engine: AdventureEngine, session: SessionRecord): SessionView {
     const ended = session.status === 'abandoned' || session.status === 'expired';
     return {
       session: toSummary(session),
       step: ended
         ? null
         : engine.currentStep(engineSession(session), {
-            // Media delivery arrives with the player (Phase 6); no demo pack has media yet.
-            resolveAssetUrl: ({ path }) =>
-              `/api/v1/content/${contentKey}/${session.contentVersion}/${path}`,
+            resolveAssetUrl: ({ path }) => mediaUrl(session.id, path),
           }),
     };
+  }
+
+  /** The media files the session's current step shows, by path; empty once it has ended. */
+  function currentMedia(engine: AdventureEngine, session: SessionRecord) {
+    const files = new Map<string, PackAsset>();
+    if (session.status === 'abandoned' || session.status === 'expired') return files;
+    engine.currentStep(engineSession(session), {
+      resolveAssetUrl: (asset) => {
+        files.set(asset.path, asset);
+        return '';
+      },
+    });
+    return files;
   }
 
   /**
@@ -178,11 +218,31 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
 
   async function get(userId: string, sessionId: string): Promise<SessionView> {
     const { context, engine } = await load(userId, sessionId);
-    return view(engine, context.contentKey, context.session);
+    return view(engine, context.session);
   }
 
   return {
     get,
+
+    /**
+     * Opens a media file for the session's current step only: the parent owns the session, the
+     * child profile exists, the content is not withdrawn, and the step shows this file.
+     */
+    async media(userId: string, sessionId: string, file: string, rangeHeader?: string) {
+      const { context, engine } = await load(userId, sessionId);
+      const asset = currentMedia(engine, context.session).get(`media/${file}`);
+      if (!asset) throw notFound();
+      const range = parseRange(rangeHeader, asset.bytes);
+      if (range === 'unsatisfiable') return { unsatisfiable: true as const, size: asset.bytes };
+      const media = await content.openMedia(
+        context.contentKey,
+        context.session.contentVersion,
+        asset.path,
+        range,
+      );
+      if (!media) throw new Error(`media ${asset.path} missing from a loaded pack`);
+      return { unsatisfiable: false as const, media };
+    },
 
     /** Starts an adventure for a child, or resumes the child's open session for it. */
     async start(userId: string, input: { childProfileId: string; adventureId: string }) {
@@ -207,7 +267,7 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
         event: { eventType: event.type, metadata: event.metadata },
       });
       if (created.ok) {
-        return { created: true, view: view(engine, adventure.contentKey, created.session) };
+        return { created: true, view: view(engine, created.session) };
       }
       if (created.reason !== 'already_open') {
         if (created.reason === 'child_not_found') throw notFound();
@@ -236,7 +296,7 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
             'This request key was already used for a different command.',
           );
         }
-        return view(engine, context.contentKey, context.session);
+        return view(engine, context.session);
       };
 
       const { context, engine } = await load(userId, sessionId);
@@ -246,14 +306,14 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
         throw sessionEnded();
       }
       if (request.expectedSessionVersion !== context.session.sessionVersion) {
-        throw conflict(view(engine, context.contentKey, context.session));
+        throw conflict(view(engine, context.session));
       }
 
       const result = await transition(userId, context, engine, commandOf(request), {
         idempotencyKey: request.idempotencyKey,
         commandHash: hash,
       });
-      if (result.ok) return view(engine, context.contentKey, result.session);
+      if (result.ok) return view(engine, result.session);
 
       // Lost a race: if it was this same request, it already succeeded.
       const latest = await load(userId, sessionId);
@@ -261,7 +321,7 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
       if (raced) return raced;
       if (result.reason === 'not_found') throw notFound();
       if (result.reason === 'version_conflict') {
-        throw conflict(view(latest.engine, latest.context.contentKey, latest.context.session));
+        throw conflict(view(latest.engine, latest.context.session));
       }
       throw sessionEnded();
     },
@@ -272,13 +332,13 @@ export function createSessionService({ db, content, now = () => new Date() }: Se
         const { context, engine } = await load(userId, sessionId);
         const { status } = context.session;
         if (command === 'pause' && status === 'paused') {
-          return view(engine, context.contentKey, context.session);
+          return view(engine, context.session);
         }
         if (command === 'stop' && status === 'abandoned') {
-          return view(engine, context.contentKey, context.session);
+          return view(engine, context.session);
         }
         const result = await transition(userId, context, engine, { command });
-        if (result.ok) return view(engine, context.contentKey, result.session);
+        if (result.ok) return view(engine, result.session);
         if (result.reason !== 'version_conflict') throw sessionEnded();
       }
       throw new ApiError(409, 'session_conflict', 'The adventure is busy. Please try again.');
