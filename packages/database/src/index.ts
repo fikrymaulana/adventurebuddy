@@ -1,2 +1,11 @@
 export * from './check-connection.ts';
+export * from './client.ts';
+export * from './migrate.ts';
 export * from './pool.ts';
+export * from './repositories/catalogue.ts';
+export * from './repositories/child-profiles.ts';
+export * from './repositories/completions.ts';
+export * from './repositories/events.ts';
+export * from './repositories/sessions.ts';
+export * from './repositories/users.ts';
+export * as schema from './schema/index.ts';

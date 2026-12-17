@@ -13,14 +13,19 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --exclude '**/*.int.test.ts'",
-    "test:integration": "vitest run --passWithNoTests int.test"
+    "test": "vitest run --exclude \"test/**\" --exclude \"**/*.int.test.ts\"",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=../../.env src/migrate-cli.ts"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.4",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@adventure-buddy/config": "workspace:*",
-    "@types/pg": "8.23.1"
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "@adventure-buddy/contracts": "workspace:*"
   }
 }

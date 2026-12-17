@@ -28,7 +28,8 @@ automatically), and Podman or Docker with Compose.
 nvm use
 pnpm install
 cp .env.example .env
-pnpm db:up          # PostgreSQL 18 on 127.0.0.1:5432
+pnpm db:up          # PostgreSQL 18 on 127.0.0.1:5432 (POSTGRES_HOST_PORT to change)
+pnpm db:migrate     # create the tables
 pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
 ```
 
@@ -47,6 +48,8 @@ No private content, credentials, or private repository access is required.
 | `pnpm test:integration`                              | Tests against PostgreSQL (`pnpm db:up` first)                         |
 | `pnpm test:e2e`                                      | Playwright smoke tests (`pnpm exec playwright install chromium` once) |
 | `pnpm check:content`                                 | Block private content markers, keys, and secrets                      |
+| `pnpm db:migrate`                                    | Apply committed migrations to `DATABASE_URL`                          |
+| `pnpm db:generate`                                   | Generate a migration after changing `packages/database/src/schema`    |
 | `pnpm db:up` / `db:down` / `db:reset` / `db:logs`    | Local database (`db:reset` deletes local data)                        |
 
 ## Repository layout
@@ -56,7 +59,7 @@ apps/api                 Fastify API (health endpoints in Phase 1)
 apps/web                 React + Vite + Tailwind PWA shell
 packages/config          Shared TypeScript configuration
 packages/contracts       Zod schemas shared by web and API
-packages/database        PostgreSQL pool and connectivity check
+packages/database        Drizzle schema, SQL migrations, repositories
 scripts                  Compose wrapper and forbidden-content check
 infra/docker             Local PostgreSQL via Compose
 e2e                      Playwright tests

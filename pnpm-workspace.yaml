@@ -8,3 +8,8 @@ savePrefix: ''
 
 # Supply-chain guard: do not install versions published less than 1 day ago.
 minimumReleaseAge: 1440
+
+# Install scripts are denied unless listed as true. esbuild (via drizzle-kit, dev only) gets its
+# binary from a platform package and does not need its postinstall check.
+allowBuilds:
+  esbuild: false
