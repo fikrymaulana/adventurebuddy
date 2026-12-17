@@ -8,11 +8,14 @@
     "dev": "node --watch --env-file-if-exists=../../.env --conditions=@adventure-buddy/source src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file-if-exists=../../.env dist/server.js",
+    "content:publish": "node --env-file-if-exists=../../.env --conditions=@adventure-buddy/source src/content/publish-cli.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --exclude '**/*.int.test.ts'",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@adventure-buddy/adventure-engine": "workspace:*",
+    "@adventure-buddy/content-provider": "workspace:*",
     "@adventure-buddy/contracts": "workspace:*",
     "@adventure-buddy/database": "workspace:*",
     "@fastify/cookie": "11.1.5",

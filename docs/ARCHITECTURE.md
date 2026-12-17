@@ -192,6 +192,19 @@ Return display metadata and parent preview, never the scenario graph.
 - `POST /api/v1/adventure-sessions/:sessionId/pause`
 - `POST /api/v1/adventure-sessions/:sessionId/abandon`
 
+Behaviour (Phase 5):
+- Every response is a session view: session metadata plus the current step only. `step` is null
+  once a session is abandoned or expired.
+- A child has at most one open session per adventure. Starting again returns that session
+  (`200`) instead of creating one (`201`); it resumes on the version it was pinned to.
+- Commands carry `expectedSessionVersion` and an `idempotencyKey`. A retry with the same key and
+  command returns the current view without applying it again; the same key with a different
+  command is `422 idempotency_key_reused`; a stale version is `409 session_conflict` with the
+  current view in `current`. Commands that do not fit the step are `422 invalid_command`.
+- Unfinished sessions expire 24 hours after their last step. Withdrawing a content version ends
+  the open sessions pinned to it the next time they are read.
+- `pause` and `abandon` need no version and can be repeated safely.
+
 ### Progress
 - `GET /api/v1/children/:childId/progress`
 - `GET /api/v1/children/:childId/completions`

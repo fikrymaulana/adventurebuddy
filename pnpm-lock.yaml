@@ -227,6 +227,12 @@ importers:
 
   apps/api:
     dependencies:
+      '@adventure-buddy/adventure-engine':
+        specifier: workspace:*
+        version: link:../../packages/adventure-engine
+      '@adventure-buddy/content-provider':
+        specifier: workspace:*
+        version: link:../../packages/content-provider
       '@adventure-buddy/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

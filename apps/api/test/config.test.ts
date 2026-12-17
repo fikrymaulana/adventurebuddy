@@ -13,6 +13,7 @@ describe('loadConfig', () => {
       databaseUrl: validUrl,
       webOrigins: ['http://127.0.0.1:5173', 'http://localhost:5173'],
       trustProxy: false,
+      contentRoot: expect.stringMatching(/examples\/demo-content$/) as unknown,
       secureCookies: false,
     });
   });
@@ -26,7 +27,9 @@ describe('loadConfig', () => {
       NODE_ENV: 'production',
       WEB_ORIGIN: 'https://app.example.test, https://www.example.test',
       TRUST_PROXY: 'true',
+      CONTENT_ROOT: '/srv/content',
     });
+    expect(config.contentRoot).toBe('/srv/content');
     expect(config.webOrigins).toEqual(['https://app.example.test', 'https://www.example.test']);
     expect(config.secureCookies).toBe(true);
     expect(config.trustProxy).toBe(true);
@@ -40,6 +43,16 @@ describe('loadConfig', () => {
       );
     },
   );
+
+  it('requires CONTENT_ROOT in production, so the demo content is never served there', () => {
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: validUrl,
+        NODE_ENV: 'production',
+        WEB_ORIGIN: 'https://app.example.test',
+      }),
+    ).toThrow(/CONTENT_ROOT/);
+  });
 
   it('coerces the port from a string', () => {
     expect(loadConfig({ DATABASE_URL: validUrl, API_PORT: '4100' }).port).toBe(4100);

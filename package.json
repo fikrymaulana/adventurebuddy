@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "check:content": "node scripts/src/check-forbidden-content.ts",
     "content:validate": "node --conditions=@adventure-buddy/source packages/content-provider/src/validate-cli.ts",
+    "content:publish": "pnpm --filter @adventure-buddy/api content:publish",
     "db:generate": "pnpm --filter @adventure-buddy/database db:generate",
     "db:migrate": "pnpm --filter @adventure-buddy/database db:migrate",
     "db:up": "node scripts/src/compose.ts up -d --wait",

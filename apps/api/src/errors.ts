@@ -5,12 +5,20 @@ import type { FastifyInstance } from 'fastify';
 export class ApiError extends Error {
   readonly statusCode: number;
   readonly code: ApiErrorCode;
+  /** Extra top-level fields for the response body, defined by a contract (e.g. `current`). */
+  readonly extra: Record<string, unknown> | undefined;
 
-  constructor(statusCode: number, code: ApiErrorCode, message: string) {
+  constructor(
+    statusCode: number,
+    code: ApiErrorCode,
+    message: string,
+    extra?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.code = code;
+    this.extra = extra;
   }
 }
 
@@ -41,7 +49,9 @@ export function registerErrorHandling(app: FastifyInstance): void {
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ApiError) {
-      void reply.code(error.statusCode).send(errorBody(error.code, error.message));
+      void reply
+        .code(error.statusCode)
+        .send({ ...error.extra, ...errorBody(error.code, error.message) });
       return;
     }
     const status = clientErrorStatus(error);

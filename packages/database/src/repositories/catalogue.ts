@@ -1,6 +1,6 @@
 import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '../client.ts';
-import { adventureCatalogue } from '../schema/content.ts';
+import { adventureCatalogue, contentPublications } from '../schema/content.ts';
 import type { ADVENTURE_SETTINGS, AGE_BANDS, SUPERVISION_LEVELS } from '../schema/enums.ts';
 
 export interface AdventureSummaryRow {
@@ -20,6 +20,8 @@ export interface AdventureDetailRow extends AdventureSummaryRow {
   /** Server-only: used to load and pin the pack when a session starts. Not part of the DTO. */
   contentKey: string;
   publishedVersion: string;
+  /** Server-only: SHA-256 of the published pack, checked when the pack is loaded. */
+  checksum: string;
 }
 
 const summaryColumns = {
@@ -55,8 +57,17 @@ export async function findPublishedAdventure(
       requiredMaterials: adventureCatalogue.requiredMaterials,
       contentKey: adventureCatalogue.contentKey,
       publishedVersion: adventureCatalogue.publishedVersion,
+      checksum: contentPublications.checksum,
     })
     .from(adventureCatalogue)
+    .innerJoin(
+      contentPublications,
+      and(
+        eq(contentPublications.contentKey, adventureCatalogue.contentKey),
+        eq(contentPublications.version, adventureCatalogue.publishedVersion),
+        eq(contentPublications.status, 'published'),
+      ),
+    )
     .where(and(eq(adventureCatalogue.id, adventureId), isPublished));
   // A published entry always has a version (check constraint); narrow the type for callers.
   if (row?.publishedVersion == null) return undefined;

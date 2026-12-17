@@ -30,6 +30,7 @@ pnpm install
 cp .env.example .env
 pnpm db:up          # PostgreSQL 18 on 127.0.0.1:5432 (POSTGRES_HOST_PORT to change)
 pnpm db:migrate     # create the tables
+pnpm content:publish  # add the public demo adventure to the local catalogue
 pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
 ```
 
@@ -49,6 +50,8 @@ No private content, credentials, or private repository access is required.
 | `pnpm test:integration`                              | Tests against PostgreSQL (`pnpm db:up` first)                         |
 | `pnpm test:e2e`                                      | Playwright smoke tests (`pnpm exec playwright install chromium` once) |
 | `pnpm check:content`                                 | Block private content markers, keys, and secrets                      |
+| `pnpm content:validate [dir]`                        | Validate content packs (default: `examples/demo-content`)             |
+| `pnpm content:publish [dir]`                         | Publish validated packs to the local catalogue (`CONTENT_ROOT`)       |
 | `pnpm db:migrate`                                    | Apply committed migrations to `DATABASE_URL`                          |
 | `pnpm db:generate`                                   | Generate a migration after changing `packages/database/src/schema`    |
 | `pnpm db:up` / `db:down` / `db:reset` / `db:logs`    | Local database (`db:reset` deletes local data)                        |
@@ -56,7 +59,7 @@ No private content, credentials, or private repository access is required.
 ## Repository layout
 
 ```text
-apps/api                 Fastify API: health, parent auth, child profiles
+apps/api                 Fastify API: parent auth, child profiles, catalogue, adventure sessions
 apps/web                 React + Vite + Tailwind PWA: parent sign-in and dashboard
 packages/config          Shared TypeScript configuration
 packages/adventure-engine  Pack schema, validator and deterministic engine (no I/O)

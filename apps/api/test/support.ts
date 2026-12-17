@@ -1,3 +1,4 @@
+import { createDirectoryContentProvider } from '@adventure-buddy/content-provider';
 import { createDatabase, createPool } from '@adventure-buddy/database';
 import type { BuildAppOptions } from '../src/app.ts';
 
@@ -15,11 +16,16 @@ const unusedDatabase = createDatabase(
   }),
 );
 
+/** The public demo packs, as the API serves them in development. */
+export const DEMO_CONTENT_ROOT = new URL('../../../examples/demo-content/', import.meta.url)
+  .pathname;
+
 export function testAppOptions(overrides: Partial<BuildAppOptions> = {}): BuildAppOptions {
   return {
     logger: false,
     checkDatabase: () => Promise.resolve(true),
     db: unusedDatabase,
+    content: createDirectoryContentProvider({ root: DEMO_CONTENT_ROOT }),
     webOrigins: [WEB_ORIGIN],
     secureCookies: false,
     ...overrides,

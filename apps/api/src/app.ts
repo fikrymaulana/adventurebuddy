@@ -1,3 +1,4 @@
+import type { ContentProvider } from '@adventure-buddy/adventure-engine';
 import type { Database } from '@adventure-buddy/database';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
@@ -6,14 +7,21 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { registerOriginGuard } from './auth/origin-guard.ts';
 import { registerSessionResolution } from './auth/session.ts';
 import { rateLimited, registerErrorHandling } from './errors.ts';
+import { adventureRoutes } from './routes/adventures.ts';
 import { authRoutes } from './routes/auth.ts';
 import { childRoutes } from './routes/children.ts';
 import { healthRoutes, type HealthRouteOptions } from './routes/health.ts';
+import { sessionRoutes } from './routes/sessions.ts';
+import { createSessionService } from './sessions/service.ts';
 import { serializerCompiler, validatorCompiler } from './zod.ts';
 
 export interface BuildAppOptions extends HealthRouteOptions {
   logger: NonNullable<FastifyServerOptions['logger']>;
   db: Database;
+  /** Loads the immutable, validated pack a session is pinned to. */
+  content: ContentProvider;
+  /** Clock for session expiry; tests substitute it. */
+  now?: () => Date;
   /** Origins allowed to make state-changing requests (ADR 0005). */
   webOrigins: readonly string[];
   /** Secure, `__Host-` prefixed session cookie. True outside local development. */
@@ -72,5 +80,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   healthRoutes(app, options);
   authRoutes(app, options);
   childRoutes(app, options);
+  adventureRoutes(app, options);
+  sessionRoutes(app, {
+    sessions: createSessionService({
+      db: options.db,
+      content: options.content,
+      ...(options.now ? { now: options.now } : {}),
+    }),
+  });
   return app;
 }
