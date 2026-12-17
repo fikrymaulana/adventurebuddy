@@ -23,13 +23,16 @@ type Profiles =
   | { state: 'error'; message: string }
   | { state: 'ready'; items: ChildProfileResponse[] };
 
-/** The parent area: child profiles and sign out. Adventures arrive in later phases. */
+/** The parent area: child profiles, sign out, and the way into child mode. */
 export function Dashboard({
   user,
   onSignedOut,
+  onPlay,
 }: {
   user: CurrentUserResponse;
   onSignedOut: () => void;
+  /** Hands the device to a child. */
+  onPlay: () => void;
 }) {
   const [profiles, setProfiles] = useState<Profiles>({ state: 'loading' });
 
@@ -73,6 +76,11 @@ export function Dashboard({
       )}
       {profiles.state === 'ready' && (
         <>
+          {profiles.items.length > 0 && (
+            <button type="button" onClick={onPlay} className={primaryButton}>
+              Start child mode
+            </button>
+          )}
           <ProfileList
             items={profiles.items}
             onDeleted={(id) => {

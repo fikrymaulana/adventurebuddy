@@ -8,6 +8,8 @@ export interface ApiFailure {
   code: string;
   /** Safe to show to a parent. */
   message: string;
+  /** The whole error body, for contracts that add fields (e.g. a conflict's `current`). */
+  body?: unknown;
 }
 export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
@@ -54,9 +56,11 @@ export async function apiRequest<Schema extends z.ZodType | undefined = undefine
   }
 
   if (!response.ok) {
-    const parsed = apiErrorResponseSchema.safeParse(await response.json().catch(() => null));
+    const body: unknown = await response.json().catch(() => null);
+    // Not strict: some error bodies carry extra contract fields, read by the caller.
+    const parsed = apiErrorResponseSchema.loose().safeParse(body);
     return parsed.success
-      ? { ok: false, status: response.status, ...parsed.data.error }
+      ? { ok: false, status: response.status, ...parsed.data.error, body }
       : { ok: false, status: response.status, code: 'invalid_response', message: GENERIC_MESSAGE };
   }
 

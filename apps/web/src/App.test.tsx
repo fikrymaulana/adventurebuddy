@@ -184,3 +184,72 @@ describe('parent dashboard', () => {
     expect(screen.queryByText('Sky')).toBeNull();
   });
 });
+
+describe('child mode', () => {
+  const adventure = (id: string, title: string, ageBands: string[]) => ({
+    id,
+    title,
+    summary: `${title} summary.`,
+    ageBands,
+    estimatedMinutes: 10,
+    activityCategories: [],
+    supervisionLevel: 'adult_nearby',
+    setting: 'indoor',
+  });
+
+  beforeEach(() => {
+    routes['GET /api/v1/auth/me'] = () => Response.json(user);
+    routes['GET /api/v1/children'] = () => Response.json({ items: [child] });
+    routes['GET /api/v1/adventures'] = () =>
+      Response.json({
+        items: [
+          adventure('01930000-0000-7000-8000-0000000000d1', 'Colour Hunt', ['4-5', '6-8']),
+          adventure('01930000-0000-7000-8000-0000000000d2', 'Big Kids Only', ['6-8']),
+        ],
+      });
+    routes['POST /api/v1/adventure-sessions'] = () =>
+      Response.json(
+        {
+          session: {
+            id: '01930000-0000-7000-8000-0000000000a1',
+            childProfileId: child.id,
+            adventureId: '01930000-0000-7000-8000-0000000000d1',
+            status: 'active',
+            sessionVersion: 1,
+            startedAt: '2026-12-17T10:00:00.000Z',
+            lastActivityAt: '2026-12-17T10:00:00.000Z',
+            completedAt: null,
+            expiresAt: '2026-12-18T10:00:00.000Z',
+          },
+          step: {
+            status: 'active',
+            interaction: { type: 'dialogue', text: 'Hello, explorer!', continueLabel: 'Go' },
+          },
+        },
+        { status: 201 },
+      );
+  });
+
+  it('hands the device to a child without any parent controls', async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start child mode' }));
+
+    expect(await screen.findByRole('heading', { name: 'Who is playing?' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+    expect(document.querySelectorAll('a')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sky' }));
+    const list = await screen.findByRole('list', { name: 'Adventures' });
+    // Only adventures for the child's age band are offered.
+    expect(within(list).getAllByRole('button')).toHaveLength(1);
+
+    fireEvent.click(within(list).getByRole('button', { name: /Colour Hunt/ }));
+    expect(await screen.findByRole('heading', { name: 'Hello, explorer!' })).toBeTruthy();
+    expect(calls.find((call) => call.url === '/api/v1/adventure-sessions')?.body).toEqual({
+      childProfileId: child.id,
+      adventureId: '01930000-0000-7000-8000-0000000000d1',
+    });
+    expect(screen.queryByRole('button', { name: /press and hold/ })).toBeNull();
+  });
+});

@@ -1,12 +1,16 @@
 import type { CurrentUserResponse } from '@adventure-buddy/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { getCurrentUser } from './api/parent.ts';
+import { ChildMode } from './child/ChildMode.tsx';
 import { AuthScreen } from './parent/AuthScreen.tsx';
 import { Dashboard } from './parent/Dashboard.tsx';
 import { ServerStatus } from './ServerStatus.tsx';
 
 type Session =
-  { state: 'checking' } | { state: 'signedOut' } | { state: 'signedIn'; user: CurrentUserResponse };
+  | { state: 'checking' }
+  | { state: 'signedOut' }
+  | { state: 'signedIn'; user: CurrentUserResponse }
+  | { state: 'childMode'; user: CurrentUserResponse };
 
 export function App() {
   const [session, setSession] = useState<Session>({ state: 'checking' });
@@ -26,6 +30,17 @@ export function App() {
     setSession({ state: 'signedOut' });
   }, []);
 
+  if (session.state === 'childMode') {
+    const { user } = session;
+    return (
+      <ChildMode
+        onExit={() => {
+          setSession({ state: 'signedIn', user });
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-dvh flex-col items-center gap-8 bg-amber-50 p-6 text-center text-slate-900">
       <header>
@@ -40,7 +55,15 @@ export function App() {
             }}
           />
         )}
-        {session.state === 'signedIn' && <Dashboard user={session.user} onSignedOut={signOut} />}
+        {session.state === 'signedIn' && (
+          <Dashboard
+            user={session.user}
+            onSignedOut={signOut}
+            onPlay={() => {
+              setSession({ state: 'childMode', user: session.user });
+            }}
+          />
+        )}
       </main>
       <footer>
         <ServerStatus />

@@ -1,1 +1,34 @@
 @import 'tailwindcss';
+
+/*
+ * Motion is decoration only and is skipped when the device or the child's profile asks for
+ * reduced motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :where(:not([data-reduced-motion='true'] *)).ab-step-enter {
+    animation: ab-step-enter 240ms ease-out;
+  }
+  :where(:not([data-reduced-motion='true'] *)).ab-pop {
+    animation: ab-pop 400ms ease-out;
+  }
+}
+
+.ab-hold-fill {
+  width: 0;
+}
+.ab-hold-fill.ab-holding {
+  width: 100%;
+  transition: width 2000ms linear;
+}
+
+@keyframes ab-step-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ab-pop {
+  from {
+    transform: scale(0.6);
+  }
+}

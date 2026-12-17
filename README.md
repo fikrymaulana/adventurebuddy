@@ -34,8 +34,8 @@ pnpm content:publish  # add the public demo adventure to the local catalogue
 pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
 ```
 
-Open http://127.0.0.1:5173, create a parent account and add a child profile. The footer should say
-**Server ready**. If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
+Open http://127.0.0.1:5173, create a parent account and add a child profile, then choose
+**Start child mode** to play the demo adventure. The footer should say **Server ready**. If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
 
 No private content, credentials, or private repository access is required.
 
@@ -60,7 +60,7 @@ No private content, credentials, or private repository access is required.
 
 ```text
 apps/api                 Fastify API: parent auth, child profiles, catalogue, adventure sessions
-apps/web                 React + Vite + Tailwind PWA: parent sign-in and dashboard
+apps/web                 React + Vite + Tailwind PWA: parent area and child-mode player
 packages/config          Shared TypeScript configuration
 packages/adventure-engine  Pack schema, validator and deterministic engine (no I/O)
 packages/content-provider  Loads and validates packs from a directory
