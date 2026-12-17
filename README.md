@@ -59,16 +59,16 @@ No private content, credentials, or private repository access is required.
 apps/api                 Fastify API: health, parent auth, child profiles
 apps/web                 React + Vite + Tailwind PWA: parent sign-in and dashboard
 packages/config          Shared TypeScript configuration
+packages/adventure-engine  Pack schema, validator and deterministic engine (no I/O)
+packages/content-provider  Loads and validates packs from a directory
 packages/contracts       Zod schemas shared by web and API
 packages/database        Drizzle schema, SQL migrations, repositories
 scripts                  Compose wrapper and forbidden-content check
 infra/docker             Local PostgreSQL via Compose
 e2e                      Playwright tests
+examples/demo-content    Public demo pack (colour-hunt), checked by `pnpm content:validate`
 docs                     Product, architecture, and ADRs (docs/adr)
 ```
-
-Planned packages (`adventure-engine`, `content-provider`, `test-fixtures`) and
-`examples/demo-content` are added in their phases.
 
 ## Documents
 
