@@ -1,10 +1,25 @@
-import type { ApiErrorResponse } from '@adventure-buddy/contracts';
+import type { Database } from '@adventure-buddy/database';
+import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { registerOriginGuard } from './auth/origin-guard.ts';
+import { registerSessionResolution } from './auth/session.ts';
+import { rateLimited, registerErrorHandling } from './errors.ts';
+import { authRoutes } from './routes/auth.ts';
+import { childRoutes } from './routes/children.ts';
 import { healthRoutes, type HealthRouteOptions } from './routes/health.ts';
+import { serializerCompiler, validatorCompiler } from './zod.ts';
 
 export interface BuildAppOptions extends HealthRouteOptions {
   logger: NonNullable<FastifyServerOptions['logger']>;
+  db: Database;
+  /** Origins allowed to make state-changing requests (ADR 0005). */
+  webOrigins: readonly string[];
+  /** Secure, `__Host-` prefixed session cookie. True outside local development. */
+  secureCookies: boolean;
+  /** Trust X-Forwarded-For from a reverse proxy when identifying clients for rate limits. */
+  trustProxy?: boolean;
 }
 
 /** Request bodies are small commands; reject anything larger early. */
@@ -16,25 +31,19 @@ export const loggerRedactPaths = [
   'res.headers["set-cookie"]',
 ];
 
-/** Returns the 4xx status Fastify attached to an error (e.g. malformed JSON), if any. */
-function clientErrorStatus(error: unknown): number | undefined {
-  if (typeof error !== 'object' || error === null || !('statusCode' in error)) return undefined;
-  const { statusCode } = error;
-  return typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500
-    ? statusCode
-    : undefined;
-}
-
-function errorBody(code: string, message: string): ApiErrorResponse {
-  return { error: { code, message } };
-}
-
 /**
  * Builds the HTTP application without binding a port or opening connections, so tests can
  * inject requests and substitute dependencies.
  */
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: options.logger, bodyLimit: BODY_LIMIT_BYTES });
+  const app = Fastify({
+    logger: options.logger,
+    bodyLimit: BODY_LIMIT_BYTES,
+    trustProxy: options.trustProxy ?? false,
+  });
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  registerErrorHandling(app);
 
   // The API only serves JSON: forbid everything a browser could load or frame from it.
   await app.register(helmet, {
@@ -54,23 +63,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     reply.header('cache-control', 'no-store');
   });
 
-  app.setNotFoundHandler((_request, reply) => {
-    void reply.code(404).send(errorBody('not_found', 'Not found.'));
-  });
-
-  app.setErrorHandler((error, request, reply) => {
-    const status = clientErrorStatus(error) ?? 500;
-    if (status >= 500) request.log.error({ err: error }, 'request failed');
-    // Never echo internal error messages or stack traces to the client.
-    void reply
-      .code(status)
-      .send(
-        status >= 500
-          ? errorBody('internal_error', 'Something went wrong.')
-          : errorBody('bad_request', 'The request could not be processed.'),
-      );
-  });
+  // Only routes that opt in are limited (credential endpoints).
+  await app.register(rateLimit, { global: false, errorResponseBuilder: () => rateLimited() });
+  await app.register(cookie);
+  registerOriginGuard(app, options.webOrigins);
+  registerSessionResolution(app, options.db, options);
 
   healthRoutes(app, options);
+  authRoutes(app, options);
+  childRoutes(app, options);
   return app;
 }

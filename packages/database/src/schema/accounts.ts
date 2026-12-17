@@ -16,8 +16,8 @@ export const NICKNAME_MAX_LENGTH = 30;
 
 /** Shape of `child_profiles.preferences`; validated by the API contract before it is stored. */
 export interface ChildPreferencesRow {
-  reducedMotion?: boolean;
-  voiceEnabled?: boolean;
+  reducedMotion?: boolean | undefined;
+  voiceEnabled?: boolean | undefined;
 }
 
 const timestamps = {

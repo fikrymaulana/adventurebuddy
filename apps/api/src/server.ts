@@ -1,4 +1,4 @@
-import { checkConnection, createPool } from '@adventure-buddy/database';
+import { checkConnection, createDatabase, createPool } from '@adventure-buddy/database';
 import { buildApp, loggerRedactPaths } from './app.ts';
 import { ConfigError, loadConfig, type Config } from './config.ts';
 
@@ -25,6 +25,10 @@ const pool = createPool({
 const app = await buildApp({
   logger: { level: config.logLevel, redact: loggerRedactPaths },
   checkDatabase: () => checkConnection(pool),
+  db: createDatabase(pool),
+  webOrigins: config.webOrigins,
+  secureCookies: config.secureCookies,
+  trustProxy: config.trustProxy,
 });
 app.addHook('onClose', async () => {
   await pool.end();

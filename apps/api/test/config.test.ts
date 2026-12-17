@@ -11,8 +11,35 @@ describe('loadConfig', () => {
       port: 3000,
       logLevel: 'info',
       databaseUrl: validUrl,
+      webOrigins: ['http://127.0.0.1:5173', 'http://localhost:5173'],
+      trustProxy: false,
+      secureCookies: false,
     });
   });
+
+  it('requires WEB_ORIGIN and uses secure cookies in production', () => {
+    expect(() => loadConfig({ DATABASE_URL: validUrl, NODE_ENV: 'production' })).toThrow(
+      /WEB_ORIGIN/,
+    );
+    const config = loadConfig({
+      DATABASE_URL: validUrl,
+      NODE_ENV: 'production',
+      WEB_ORIGIN: 'https://app.example.test, https://www.example.test',
+      TRUST_PROXY: 'true',
+    });
+    expect(config.webOrigins).toEqual(['https://app.example.test', 'https://www.example.test']);
+    expect(config.secureCookies).toBe(true);
+    expect(config.trustProxy).toBe(true);
+  });
+
+  it.each(['https://app.example.test/path', 'ftp://app.example.test', 'not a url'])(
+    'rejects WEB_ORIGIN %s',
+    (origin) => {
+      expect(() => loadConfig({ DATABASE_URL: validUrl, WEB_ORIGIN: origin })).toThrow(
+        /WEB_ORIGIN/,
+      );
+    },
+  );
 
   it('coerces the port from a string', () => {
     expect(loadConfig({ DATABASE_URL: validUrl, API_PORT: '4100' }).port).toBe(4100);

@@ -54,6 +54,7 @@ export const API_ERROR_CODES = [
   'unauthenticated',
   'invalid_credentials',
   'email_taken',
+  'limit_reached',
   'forbidden_origin',
   'not_found',
   'rate_limited',

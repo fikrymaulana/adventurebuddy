@@ -6,11 +6,12 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
+import { testAppOptions, WEB_ORIGIN } from './support.ts';
 
 let app: FastifyInstance | undefined;
 
 async function appWith(checkDatabase: () => Promise<boolean>): Promise<FastifyInstance> {
-  app = await buildApp({ logger: false, checkDatabase });
+  app = await buildApp(testAppOptions({ checkDatabase }));
   return app;
 }
 
@@ -83,7 +84,7 @@ describe('response hardening', () => {
     const response = await server.inject({
       method: 'POST',
       url: '/api/v1/echo',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', origin: WEB_ORIGIN },
       payload: '{"broken":',
     });
     expect(response.statusCode).toBe(400);

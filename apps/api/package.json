@@ -10,12 +10,14 @@
     "start": "node --env-file-if-exists=../../.env dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --exclude '**/*.int.test.ts'",
-    "test:integration": "vitest run int.test"
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@adventure-buddy/contracts": "workspace:*",
     "@adventure-buddy/database": "workspace:*",
+    "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.1",
+    "@fastify/rate-limit": "11.3.0",
     "fastify": "5.12.9",
     "zod": "4.6.7"
   },
