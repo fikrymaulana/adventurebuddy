@@ -41,21 +41,23 @@ No private content, credentials, or private repository access is required.
 
 ## Commands
 
-| Command                                              | Purpose                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------- |
-| `pnpm dev`                                           | Run API and web dev servers                                               |
-| `pnpm build`                                         | Build all packages and apps                                               |
-| `pnpm lint` / `pnpm format:check` / `pnpm typecheck` | Static checks                                                             |
-| `pnpm test`                                          | Unit tests (no database needed)                                           |
-| `pnpm test:integration`                              | Tests against PostgreSQL (`pnpm db:up` first)                             |
-| `pnpm test:e2e`                                      | Playwright smoke tests (`pnpm exec playwright install chromium` once)     |
-| `pnpm check:content`                                 | Block private content markers, keys, and secrets                          |
-| `pnpm content:validate [dir]`                        | Validate content packs (default: `examples/demo-content`)                 |
-| `pnpm content:publish [key@version]`                 | Verify and publish pack versions from the content source to the catalogue |
-| `pnpm content:withdraw key@version`                  | Withdraw a version: no new sessions; open ones end                        |
-| `pnpm db:migrate`                                    | Apply committed migrations to `DATABASE_URL`                              |
-| `pnpm db:generate`                                   | Generate a migration after changing `packages/database/src/schema`        |
-| `pnpm db:up` / `db:down` / `db:reset` / `db:logs`    | Local database (`db:reset` deletes local data)                            |
+| Command                                              | Purpose                                                                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                           | Run API and web dev servers                                                                                                          |
+| `pnpm build`                                         | Build all packages and apps                                                                                                          |
+| `pnpm lint` / `pnpm format:check` / `pnpm typecheck` | Static checks                                                                                                                        |
+| `pnpm test`                                          | Unit tests (no database needed)                                                                                                      |
+| `pnpm test:integration`                              | Tests against PostgreSQL (`pnpm db:up` first)                                                                                        |
+| `pnpm test:e2e`                                      | Playwright tests: flows, accessibility (axe) and the PWA against the production build (`pnpm exec playwright install chromium` once) |
+| `pnpm check:bundle`                                  | Fail if any pack text appears in the built web app (after `pnpm build`)                                                              |
+| `node apps/web/build/generate-icons.ts`              | Regenerate the PWA icons from `apps/web/build/icon.svg` (placeholder art)                                                            |
+| `pnpm check:content`                                 | Block private content markers, keys, and secrets                                                                                     |
+| `pnpm content:validate [dir]`                        | Validate content packs (default: `examples/demo-content`)                                                                            |
+| `pnpm content:publish [key@version]`                 | Verify and publish pack versions from the content source to the catalogue                                                            |
+| `pnpm content:withdraw key@version`                  | Withdraw a version: no new sessions; open ones end                                                                                   |
+| `pnpm db:migrate`                                    | Apply committed migrations to `DATABASE_URL`                                                                                         |
+| `pnpm db:generate`                                   | Generate a migration after changing `packages/database/src/schema`                                                                   |
+| `pnpm db:up` / `db:down` / `db:reset` / `db:logs`    | Local database (`db:reset` deletes local data)                                                                                       |
 
 ## Repository layout
 

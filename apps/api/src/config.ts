@@ -4,8 +4,16 @@ import { z } from 'zod';
 /** The public demo packs, served when CONTENT_ROOT is not set outside production. */
 const DEMO_CONTENT_ROOT = resolve(import.meta.dirname, '../../../examples/demo-content');
 
-/** Browser origins allowed in development when WEB_ORIGIN is not set (the Vite dev server). */
-const DEVELOPMENT_WEB_ORIGINS = ['http://127.0.0.1:5173', 'http://localhost:5173'];
+/**
+ * Browser origins allowed in development when WEB_ORIGIN is not set: the Vite dev server (5173)
+ * and `vite preview` of the production build (4173). Production requires WEB_ORIGIN.
+ */
+const DEVELOPMENT_WEB_ORIGINS = [
+  'http://127.0.0.1:5173',
+  'http://localhost:5173',
+  'http://127.0.0.1:4173',
+  'http://localhost:4173',
+];
 
 const originListSchema = z
   .string()

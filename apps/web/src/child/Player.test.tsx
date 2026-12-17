@@ -154,6 +154,36 @@ describe('player', () => {
     expect(sent[1]).toEqual(sent[0]);
   });
 
+  it('while offline, disables the step and resends a lost command once on reconnecting', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get');
+    online.mockReturnValue(true);
+    play(view(dialogue));
+    replies.push(() => Promise.reject(new TypeError('offline')));
+    fireEvent.click(screen.getByRole('button', { name: "Let's go!" }));
+    await screen.findByText(/lost the connection/);
+
+    online.mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByText('Waiting for the internet… Your place is saved.')).toBeDefined();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: "Let's go!" }).disabled).toBe(
+      true,
+    );
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+
+    // Back online: re-read the session (unchanged), then resend the same command once.
+    online.mockReturnValue(true);
+    replies.push(ok(view(dialogue, 1)), ok(view(choice, 2)));
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await screen.findByRole('heading', { name: 'Which colour?' });
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+    online.mockRestore();
+  });
+
   it('pauses and carries on', async () => {
     play(view(dialogue));
     replies.push(ok(view(dialogue, 2, 'paused')));

@@ -237,12 +237,17 @@ Do not accept arbitrary `nextNodeId`, reward values, or scores from the client.
 Use migrations. Add indexes and retention rules based on actual query patterns and privacy requirements.
 
 ## 8. PWA/offline policy
+Decided in [ADR 0008](adr/0008-pwa-caching-boundaries.md). The service worker (`apps/web/src/sw/`)
+caches only the build's own shell files, listed at build time, and never handles `/api/`.
 - Cache app shell, icons, fonts, and public demo assets.
 - Do not cache authenticated API responses or private scenario payloads by default.
 - Do not cache private audio by default in MVP.
 - Show offline status and retry/pause guidance.
 - Preserve last confirmed server state.
 - Do not optimistically advance scenario state offline.
+- After reconnecting, re-read the session and resend a lost command once, with the same
+  idempotency key; never queue commands.
+- New versions activate only from the parent area or on the next launch, never mid-adventure.
 
 ## 9. Deployment topology
 - TLS reverse proxy.

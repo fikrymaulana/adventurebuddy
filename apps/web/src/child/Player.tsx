@@ -1,5 +1,5 @@
 import type { AdventureCommand, SessionView } from '@adventure-buddy/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   conflictView,
   getSession,
@@ -7,6 +7,7 @@ import {
   sendCommand,
   type PendingCommand,
 } from '../api/adventures.ts';
+import { useOnline, useOnReconnect } from '../pwa/online.ts';
 import { InteractionView } from './InteractionView.tsx';
 import { controlButton, primaryBig, secondaryBig } from './styles.ts';
 import { useStepAudio } from './useStepAudio.ts';
@@ -31,6 +32,11 @@ export function Player({ initial, voiceEnabled, onLeave }: Props) {
   const [confirmingStop, setConfirmingStop] = useState(false);
   const [muted, setMuted] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const online = useOnline();
+  // A player only ever shows one session.
+  const sessionId = initial.session.id;
+  /** Idempotency keys already resent automatically: each lost command is resent once (ADR 0008). */
+  const autoRetried = useRef(new Set<string>());
 
   const step = view.step;
   const audio = useStepAudio(step?.interaction.audio?.url, { autoplay: voiceEnabled, muted });
@@ -39,30 +45,47 @@ export function Player({ initial, voiceEnabled, onLeave }: Props) {
     headingRef.current?.focus();
   }, [view.session.sessionVersion]);
 
-  async function submit(pending: PendingCommand) {
-    setBusy(true);
-    setUnsent(null);
-    setProblem(null);
-    const result = await sendCommand(view.session.id, pending);
-    setBusy(false);
-    if (result.ok) {
-      setView(result.data);
-      return;
-    }
-    const current = conflictView(result);
-    if (current) {
-      setView(current);
-      return;
-    }
-    if (result.code === 'network_error') {
-      setUnsent(pending);
-      return;
-    }
-    // Anything else (paused elsewhere, ended, not valid any more): show the server's state.
-    const fresh = await getSession(view.session.id);
-    if (fresh.ok) setView(fresh.data);
-    else setProblem(fresh.message);
-  }
+  const submit = useCallback(
+    async (pending: PendingCommand) => {
+      setBusy(true);
+      setUnsent(null);
+      setProblem(null);
+      const result = await sendCommand(sessionId, pending);
+      setBusy(false);
+      if (result.ok) {
+        setView(result.data);
+        return;
+      }
+      const current = conflictView(result);
+      if (current) {
+        setView(current);
+        return;
+      }
+      if (result.code === 'network_error') {
+        setUnsent(pending);
+        return;
+      }
+      // Anything else (paused elsewhere, ended, not valid any more): show the server's state.
+      const fresh = await getSession(sessionId);
+      if (fresh.ok) setView(fresh.data);
+      else setProblem(fresh.message);
+    },
+    [sessionId],
+  );
+
+  // Back online: re-read the server's state, then resend a lost command once with its original
+  // key. The server applies a key at most once, so this can never skip or repeat a step.
+  const reconnect = useCallback(() => {
+    void (async () => {
+      const fresh = await getSession(sessionId);
+      if (fresh.ok) setView(fresh.data);
+      if (unsent && !autoRetried.current.has(unsent.idempotencyKey)) {
+        autoRetried.current.add(unsent.idempotencyKey);
+        await submit(unsent);
+      }
+    })();
+  }, [sessionId, unsent, submit]);
+  useOnReconnect(reconnect);
 
   const command = (next: AdventureCommand) => {
     if (next.command === 'pause' || next.command === 'stop') audio.stop();
@@ -122,7 +145,15 @@ export function Player({ initial, voiceEnabled, onLeave }: Props) {
         </nav>
       )}
 
-      {unsent && (
+      {!online && !ended && (
+        <p
+          role="status"
+          className="w-full max-w-md rounded-2xl bg-sky-100 px-4 py-3 text-xl font-semibold text-sky-950"
+        >
+          Waiting for the internet… Your place is saved.
+        </p>
+      )}
+      {unsent && online && (
         <div
           role="alert"
           className="flex w-full max-w-md flex-col gap-3 rounded-2xl bg-amber-100 p-4"
@@ -191,7 +222,7 @@ export function Player({ initial, voiceEnabled, onLeave }: Props) {
       ) : step && view.session.status !== 'abandoned' ? (
         <InteractionView
           interaction={step.interaction}
-          busy={busy}
+          busy={busy || !online}
           onCommand={command}
           headingRef={headingRef}
         />
