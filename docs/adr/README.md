@@ -9,6 +9,7 @@
 | [0005](0005-parent-authentication.md)              | Parent authentication                        | Accepted               |
 | [0006](0006-content-pack-format.md)                | Content pack format                          | Accepted               |
 | [0007](0007-private-content-and-media-delivery.md) | Private content storage and media delivery   | Accepted (provisional) |
-| [0008](0008-pwa-caching-boundaries.md)             | PWA caching boundaries and offline behaviour | Proposed               |
+| [0008](0008-pwa-caching-boundaries.md)             | PWA caching boundaries and offline behaviour | Accepted               |
+| [0009](0009-hosting-and-object-storage.md)         | Hosting for the personal MVP                 | Accepted               |
 
-Pending (see `docs/ARCHITECTURE.md` §10): hosting and object storage provider.
+All ADRs listed in `docs/ARCHITECTURE.md` §10 are now drafted.
