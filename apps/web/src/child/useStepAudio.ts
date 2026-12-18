@@ -1,46 +1,60 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  createNarrator,
+  hasDeviceVoice,
+  subscribeToVoices,
+  type NarrationState,
+  type Narrator,
+} from './narrator.ts';
+
+export interface StepAudio {
+  /** Something can be played: a recording, or a voice on this device. */
+  available: boolean;
+  state: NarrationState;
+  replay: () => void;
+  stop: () => void;
+}
 
 /**
- * Plays a step's recorded audio. Audio is optional: every step is fully shown on screen, so a
- * blocked autoplay, a muted device or a failed download never stops the child. No microphone.
+ * Says a step aloud. Audio is optional: every step is fully shown on screen, so a blocked
+ * autoplay, a muted device or a failed download never stops the child. No microphone.
  */
 export function useStepAudio(
-  url: string | undefined,
+  source: { url: string | undefined; text: string },
   options: { autoplay: boolean; muted: boolean },
-) {
-  const audio = useRef<HTMLAudioElement | null>(null);
+): StepAudio {
+  const { url, text } = source;
+  const narrator = useRef<Narrator | null>(null);
+  const [state, setState] = useState<NarrationState>('idle');
+  const voice = useSyncExternalStore(subscribeToVoices, hasDeviceVoice, () => false);
+  const available = text !== '' && (url !== undefined || voice);
+  // A recording already covers its step, so changed text only matters to the device voice.
+  const spoken = url === undefined ? text : '';
 
   useEffect(() => {
-    if (url === undefined) return;
-    const element = new Audio(url);
-    element.preload = 'auto';
-    audio.current = element;
-    if (options.autoplay && !options.muted) {
-      // Browsers may refuse autoplay before a tap; the Repeat button still works.
-      element.play().catch(() => undefined);
-    }
+    if (!available) return;
+    const current = createNarrator({ url, text, muted: options.muted, onChange: setState });
+    narrator.current = current;
+    if (options.autoplay && !options.muted) current.play();
     return () => {
-      element.pause();
-      audio.current = null;
+      current.dispose();
+      narrator.current = null;
+      setState('idle');
     };
-    // Only a new step (URL) should restart playback; mute is applied below.
+    // Only a new step should restart playback; mute is applied below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url]);
+  }, [url, spoken, available]);
 
   useEffect(() => {
-    if (audio.current) audio.current.muted = options.muted;
+    narrator.current?.setMuted(options.muted);
   }, [options.muted]);
 
   const replay = useCallback(() => {
-    const element = audio.current;
-    if (!element) return;
-    element.currentTime = 0;
-    element.play().catch(() => undefined);
+    narrator.current?.play();
   }, []);
-
   const stop = useCallback(() => {
-    audio.current?.pause();
+    narrator.current?.stop();
   }, []);
 
-  return { available: url !== undefined, replay, stop };
+  return { available, state, replay, stop };
 }

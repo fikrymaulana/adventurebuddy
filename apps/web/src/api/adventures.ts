@@ -26,6 +26,13 @@ export const getSession = (sessionId: string) =>
     schema: sessionViewSchema,
   });
 
+/** Ends a session without needing its current version. Repeatable. */
+export const abandonSession = (sessionId: string) =>
+  apiRequest(`/api/v1/adventure-sessions/${encodeURIComponent(sessionId)}/abandon`, {
+    method: 'POST',
+    schema: sessionViewSchema,
+  });
+
 /** A command waiting for an answer. Retrying sends the same key, so it is applied once. */
 export interface PendingCommand {
   command: AdventureCommand;

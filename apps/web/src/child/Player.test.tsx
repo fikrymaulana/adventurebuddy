@@ -1,5 +1,5 @@
 import type { Interaction, SessionView } from '@adventure-buddy/contracts';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOLD_MS, HoldToExit } from './HoldToExit.tsx';
 import { Player } from './Player.tsx';
@@ -84,6 +84,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  localStorage.clear();
 });
 
 const ok = (next: SessionView) => () => Response.json(next);
@@ -197,7 +198,7 @@ describe('player', () => {
     expect(sent[1]).toMatchObject({ command: 'resume', expectedSessionVersion: 2 });
   });
 
-  it('asks before stopping, then offers a way back to the adventures', async () => {
+  it('asks before stopping, then offers a way back to the start', async () => {
     const onLeave = play(view(dialogue));
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }));
@@ -210,7 +211,7 @@ describe('player', () => {
     expect(await screen.findByRole('heading', { name: /Adventure stopped/ })).toBeDefined();
     expect(sent[0]).toMatchObject({ command: 'stop' });
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Back to adventures' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the start' }));
     expect(onLeave).toHaveBeenCalledOnce();
   });
 
@@ -242,13 +243,16 @@ describe('player', () => {
   });
 
   it('finishes with the completion text and a way back', () => {
-    play(view({ type: 'completion', text: 'All done!' }, 7, 'completed'));
+    const onLeave = play(view({ type: 'completion', text: 'All done!' }, 7, 'completed'));
     expect(screen.getByRole('heading', { name: 'All done!' })).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Back to adventures' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    expect(screen.getByTestId('companion').dataset.mood).toBe('celebrating');
+    expect(screen.getByTestId('confetti')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Another Adventure!' }));
+    expect(onLeave).toHaveBeenCalledOnce();
   });
 
-  it('offers repeat and sound controls only when the step has audio', () => {
+  it('offers Hear Again and sound controls only when the step has audio', () => {
     const playAudio = vi.fn(() => Promise.resolve());
     // A constructor stand-in for HTMLAudioElement; jsdom cannot play media.
     vi.stubGlobal(
@@ -258,14 +262,80 @@ describe('player', () => {
       }),
     );
     play(view(dialogue));
-    expect(screen.queryByRole('button', { name: 'Repeat' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hear Again' })).toBeNull();
     cleanup();
 
     play(view({ ...dialogue, audio: { url: '/media/hello.mp3' } }));
     expect(playAudio).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Repeat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hear Again' }));
     expect(playAudio).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: 'Sound off' })).toBeDefined();
+  });
+});
+
+describe('step screens', () => {
+  it('introduces the adventure on its first step only', async () => {
+    const adventure = {
+      id: '01930000-0000-7000-8000-0000000000d1',
+      title: 'Colour Hunt',
+      summary: 'A short hunt.',
+      ageBands: ['4-5' as const],
+      estimatedMinutes: 10,
+      activityCategories: [],
+      supervisionLevel: 'adult_participates' as const,
+      setting: 'outdoor' as const,
+    };
+    render(
+      <Player initial={view(dialogue)} voiceEnabled adventure={adventure} onLeave={vi.fn()} />,
+    );
+    expect(screen.getByText('Colour Hunt')).toBeDefined();
+    expect(screen.getByText(/A grown-up joins in\. Outdoors\. About 10 minutes\./)).toBeDefined();
+
+    replies.push(ok(view({ ...dialogue, text: 'Later on.' }, 2)));
+    fireEvent.click(screen.getByRole('button', { name: "Let's go!" }));
+    await screen.findByRole('heading', { name: 'Later on.' });
+    expect(screen.queryByText('Colour Hunt')).toBeNull();
+  });
+
+  it('counts missions from the steps the server returns', async () => {
+    const second = { ...activity, activityKey: 'find-blue', instructions: 'Find something blue.' };
+    play(view(activity));
+    expect(screen.getByRole('img', { name: 'Mission 1' })).toBeDefined();
+    expect(screen.queryAllByTestId('mission-star')).toHaveLength(0);
+
+    // The same mission again (a conflict, say) is not progress.
+    replies.push(ok(view(activity, 2)));
+    fireEvent.click(screen.getByRole('button', { name: 'I found it!' }));
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'I found it!' }).disabled).toBe(
+        false,
+      );
+    });
+    expect(screen.getByRole('img', { name: 'Mission 1' })).toBeDefined();
+
+    replies.push(ok(view(second, 3)));
+    fireEvent.click(screen.getByRole('button', { name: 'I found it!' }));
+    await screen.findByRole('heading', { name: 'Find something blue.' });
+    expect(screen.queryByRole('heading', { name: 'Find something red.' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Mission 2' })).toBeDefined();
+    expect(screen.getAllByTestId('mission-star')).toHaveLength(1);
+  });
+
+  it('sends one command for a double tap', async () => {
+    play(view(activity));
+    let answer: (response: Response) => void = () => undefined;
+    replies.push(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const done = screen.getByRole('button', { name: 'I found it!' });
+    act(() => {
+      // Both land before React can disable the button.
+      done.click();
+      done.click();
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ command: 'activity_completed', activityKey: 'find-red' });
+    answer(Response.json(view(dialogue, 2)));
+    await screen.findByRole('heading', { name: 'Hello, explorer!' });
+    expect(sent).toHaveLength(1);
   });
 });
 

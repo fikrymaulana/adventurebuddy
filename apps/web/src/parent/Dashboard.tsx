@@ -8,6 +8,7 @@ import {
 } from '@adventure-buddy/contracts';
 import { useEffect, useId, useState, type SubmitEvent } from 'react';
 import { createChild, deleteChild, listChildren, logout } from '../api/parent.ts';
+import { forgetDevice } from '../child/device.ts';
 
 const AGE_BAND_LABELS: Record<AgeBand, string> = { '4-5': 'Ages 4–5', '6-8': 'Ages 6–8' };
 
@@ -31,8 +32,8 @@ export function Dashboard({
 }: {
   user: CurrentUserResponse;
   onSignedOut: () => void;
-  /** Hands the device to a child. */
-  onPlay: () => void;
+  /** Hands the device to this child. */
+  onPlay: (childId: string) => void;
 }) {
   const [profiles, setProfiles] = useState<Profiles>({ state: 'loading' });
 
@@ -51,6 +52,7 @@ export function Dashboard({
 
   async function signOut() {
     await logout();
+    forgetDevice();
     onSignedOut();
   }
 
@@ -76,11 +78,21 @@ export function Dashboard({
       )}
       {profiles.state === 'ready' && (
         <>
-          {profiles.items.length > 0 && (
-            <button type="button" onClick={onPlay} className={primaryButton}>
-              Start child mode
+          {/* With several children the grown-up says who is playing, so the child never has to. */}
+          {profiles.items.map((profile) => (
+            <button
+              key={profile.id}
+              type="button"
+              onClick={() => {
+                onPlay(profile.id);
+              }}
+              className={primaryButton}
+            >
+              {profiles.items.length === 1
+                ? 'Start child mode'
+                : `Start child mode for ${profile.nickname}`}
             </button>
-          )}
+          ))}
           <ProfileList
             items={profiles.items}
             onDeleted={(id) => {

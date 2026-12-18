@@ -1,7 +1,9 @@
 import type { CurrentUserResponse } from '@adventure-buddy/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { getCurrentUser } from './api/parent.ts';
+import { inParentArea, setParentArea } from './child/area.ts';
 import { ChildMode } from './child/ChildMode.tsx';
+import { rememberChild } from './child/device.ts';
 import { AuthScreen } from './parent/AuthScreen.tsx';
 import { Dashboard } from './parent/Dashboard.tsx';
 import { useOnReconnect } from './pwa/online.ts';
@@ -26,7 +28,8 @@ export function App() {
       if (controller.signal.aborted) return;
       setSession(
         result.ok
-          ? { state: 'signedIn', user: result.data }
+          ? // Launching opens the child home directly; reloading the parent area stays there.
+            { state: inParentArea() ? 'signedIn' : 'childMode', user: result.data }
           : result.code === 'network_error'
             ? { state: 'offline' }
             : { state: 'signedOut' },
@@ -43,6 +46,7 @@ export function App() {
   useOnReconnect(retryIfOffline);
 
   const signOut = useCallback(() => {
+    setParentArea(false);
     setSession({ state: 'signedOut' });
   }, []);
 
@@ -51,6 +55,7 @@ export function App() {
     return (
       <ChildMode
         onExit={() => {
+          setParentArea(true);
           setSession({ state: 'signedIn', user });
         }}
       />
@@ -79,6 +84,7 @@ export function App() {
         {session.state === 'signedOut' && (
           <AuthScreen
             onSignedIn={(user) => {
+              setParentArea(true);
               setSession({ state: 'signedIn', user });
             }}
           />
@@ -87,7 +93,9 @@ export function App() {
           <Dashboard
             user={session.user}
             onSignedOut={signOut}
-            onPlay={() => {
+            onPlay={(childId) => {
+              rememberChild(childId);
+              setParentArea(false);
               setSession({ state: 'childMode', user: session.user });
             }}
           />

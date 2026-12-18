@@ -17,7 +17,8 @@ Turning screen time into real-world exploration. A character-led PWA that guides
 The public repository contains the reusable application, engine, schemas, and a separately authored
 demo pack. The private repository contains proprietary storylines, dialogue, character definitions,
 original artwork, animations, and audio. Production scenarios are evaluated on the server; the
-browser receives only the current interaction. See `CONTENT-NOTICE.md`.
+browser receives only the current interaction. The dragon companion's drawing is the one exception:
+it is in this repository but not open source. See `CONTENT-NOTICE.md`.
 
 ## Quickstart
 
@@ -35,7 +36,8 @@ pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
 ```
 
 Open http://127.0.0.1:5173, create a parent account and add a child profile, then choose
-**Start child mode** to play the demo adventure. The footer should say **Server ready**. If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
+**Start child mode** and press **I'm Bored!** to play the demo adventure. From then on the app opens on
+the child's home screen; a grown-up presses and holds the button at the bottom to get back. The footer should say **Server ready**. If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
 
 No private content, credentials, or private repository access is required.
 
@@ -86,6 +88,7 @@ docs                     Product, architecture, and ADRs (docs/adr)
 - `docs/REPOSITORY-SETUP.md` — monorepo structure and development setup.
 - `docs/PHASED-AI-CODING-PLAN.md` — staged implementation instructions for Claude Code.
 - `docs/ACCEPTANCE-TEST-PLAN.md` — quality gates and release checklist.
+- `docs/child-experience-redesign-plan.md` — the child experience: decisions, audits and limits.
 - `docs/adr/` — architecture decision records.
 - `infra/home/README.md` — running it on a home server.
 - `CLAUDE.md` and `AGENTS.md` — persistent coding-agent instructions.
@@ -95,5 +98,6 @@ production.
 
 ## Licence
 
-Code: Apache-2.0 (`LICENSE`). Proprietary Adventure Buddy content is not part of this repository
+Code: Apache-2.0 (`LICENSE`), except the dragon companion, which is © Adventure Buddy, all rights
+reserved. Proprietary Adventure Buddy content is not part of this repository
 and is not covered by this licence (`CONTENT-NOTICE.md`).

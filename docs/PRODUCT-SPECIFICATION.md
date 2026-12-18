@@ -75,10 +75,10 @@ Acceptance:
 - Parent controls are separated from the child experience.
 
 ### B. Start an adventure
-1. Child selects their profile.
-2. Child browses available adventure cards.
-3. Child selects an adventure.
-4. Parent can preview duration, activity type, materials, and supervision needs.
+1. The child home opens directly, with the companion and one button: **I'm Bored!**
+2. The profile is already known: the only one, or the one a grown-up chose on this device.
+3. The app picks a random adventure for the child's age band, avoiding the previous one.
+4. The first step shows supervision needs, setting and duration for a grown-up.
 5. Server creates a session and pins it to a content version.
 6. Character introduces the mission.
 7. Child indicates readiness using touch or an optional supported voice command.
@@ -87,6 +87,8 @@ Acceptance:
 - Server checks availability and authorization.
 - Client receives only the initial interaction, not the scenario graph.
 - Audio can be replayed; visible instructions are always available.
+
+(Changed 2026-12-19 by owner decision; the child no longer chooses a profile or browses cards.)
 
 ### C. Complete an activity
 1. Character explains one short task.

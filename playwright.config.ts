@@ -36,6 +36,8 @@ export default defineConfig({
     {
       command: 'pnpm --filter @adventure-buddy/api dev',
       url: `http://127.0.0.1:${apiPort}/api/v1/health/live`,
+      // Lets each test be its own client for the sign-up limit (see parentWithChild).
+      env: { TRUST_PROXY: 'true' },
       reuseExistingServer: !isCI,
       timeout: 30_000,
     },

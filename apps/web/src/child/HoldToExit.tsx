@@ -7,7 +7,13 @@ export const HOLD_MS = 2000;
  * Leaves child mode only after a sustained press (pointer, or Space/Enter held down), so a child
  * cannot reach parent controls by tapping. No browser dialogs.
  */
-export function HoldToExit({ onExit }: { onExit: () => void }) {
+export function HoldToExit({
+  onExit,
+  label = 'Grown-ups: press and hold to exit',
+}: {
+  onExit: () => void;
+  label?: string;
+}) {
   const [holding, setHolding] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -51,7 +57,7 @@ export function HoldToExit({ onExit }: { onExit: () => void }) {
         aria-hidden="true"
         className={`ab-hold-fill absolute inset-y-0 left-0 bg-amber-200 ${holding ? 'ab-holding' : ''}`}
       />
-      <span className="relative">Grown-ups: press and hold to exit</span>
+      <span className="relative">{label}</span>
     </button>
   );
 }
