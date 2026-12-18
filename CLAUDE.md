@@ -15,7 +15,7 @@ Adventure Buddy is a child-focused PWA that uses voice, visuals, and touch to gu
 - Proposed stack: React/Vite, Fastify, PostgreSQL, Drizzle, Zod, Tailwind, Vitest, Playwright
 
 ## Non-negotiable boundaries
-1. Public repository must not contain proprietary scenarios, dialogue, production character definitions, original private assets, credentials, or private repository references.
+1. Public repository must not contain proprietary scenarios, dialogue, production character definitions, original private assets, credentials, or private repository references. One owner-approved exception (2026-12-19): the dragon companion drawing in `apps/web/src/child/components/DragonArt.tsx`, all rights reserved (see `CONTENT-NOTICE.md`). Stories, dialogue, and recordings remain private.
 2. The browser must never receive the full private scenario graph. Return only the current interaction DTO.
 3. The server owns authoritative session state and transition decisions.
 4. Client submits commands/intent, never arbitrary next-node IDs, rewards, or scores.

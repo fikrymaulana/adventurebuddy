@@ -110,4 +110,4 @@ Do not rely on `.gitignore` as the only protection. Add CI checks and review sta
 - Check for forbidden private-content paths/patterns.
 
 ## 8. Public demo content
-Create a new, simple, original demo adventure with non-proprietary placeholder characters and assets. Do not copy the original Dragon/Pirate/Space scenario content or original artwork into the public demo.
+Create a new, simple, original demo adventure with non-proprietary placeholder characters and assets. Do not copy the original Dragon/Pirate/Space scenario content or original artwork into the public demo. (The app's dragon companion is part of the app, not the demo pack; see `CONTENT-NOTICE.md`.)
