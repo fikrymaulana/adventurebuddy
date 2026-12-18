@@ -1,0 +1,47 @@
+# Serves the PWA and forwards /api/* (ADR 0009). Plain HTTP: `tailscale serve` adds HTTPS, and
+# the port is published on 127.0.0.1 only.
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# Keep the client address set by `tailscale serve`, so rate limits are per device.
+		trusted_proxies static private_ranges
+	}
+}
+
+:8080 {
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:3000 {
+			# HSTS applies to every port of a hostname, and other apps share this one.
+			header_down -Strict-Transport-Security
+		}
+	}
+
+	handle {
+		root * /srv
+		encode zstd gzip
+		header {
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			Permissions-Policy "camera=(), geolocation=(), microphone=()"
+			-Server
+		}
+
+		# Built files have a content hash in their name. A missing one is a real 404, not the page.
+		handle /assets/* {
+			@exists file
+			header @exists Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
+		# Everything else is revalidated, so index.html and sw.js are always current.
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

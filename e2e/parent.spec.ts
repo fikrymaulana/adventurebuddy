@@ -21,7 +21,7 @@ test('a parent creates an account, adds a child, signs out and back in', async (
   await page.reload();
   await expect(profiles.getByText('Sky')).toBeVisible();
   const cookies = await page.context().cookies();
-  expect(cookies.find((cookie) => cookie.name === 'ab_session')).toMatchObject({
+  expect(cookies.find((cookie) => /^(__Host-)?ab_session$/.test(cookie.name))).toMatchObject({
     httpOnly: true,
     sameSite: 'Lax',
   });

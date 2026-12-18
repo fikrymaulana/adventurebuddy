@@ -1,0 +1,21 @@
+# Keep secrets, private content and host build output out of the build context.
+.git
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/*.log
+**/.DS_Store
+.env
+.env.*
+**/*.env
+**/*.pem
+**/*.key
+.private-content
+private-content
+local-assets
+.forbidden-patterns.local
+coverage
+playwright-report
+test-results
+docs
+e2e

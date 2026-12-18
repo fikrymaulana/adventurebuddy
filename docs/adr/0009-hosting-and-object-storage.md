@@ -37,7 +37,7 @@ tablet/phone ─ HTTPS (tailnet) ─ tailscale serve ─ Caddy (127.0.0.1) ─�
   on 443. Existing `tailscale serve` routes must not be changed or reset.
 - **Every device that plays needs the Tailscale app**, signed in to the tailnet or given access
   to the server by sharing.
-- **`compose.home.yaml` and a `Caddyfile` in the repository,** with no hostnames or secrets:
+- **Compose file, Dockerfile and `Caddyfile` in `infra/home/`,** with no hostnames or secrets:
   - `caddy` is the only service with a published port, bound to `127.0.0.1` so that only
     `tailscale serve` can reach it. It serves the web build over plain HTTP, forwards `/api/*`,
     and sets the cache and security headers (`sw.js` and `index.html` `no-cache`; `assets/*`
@@ -57,16 +57,16 @@ the ADR 0007 layout, then `pnpm content:publish`.
 ### 3. Data and backups
 
 - The database lives in a named Docker volume on the server.
-- A small script (`pnpm db:backup`) writes a `pg_dump` to a folder you choose. Point it at a
-  second drive or a synced folder, and run it nightly with the OS scheduler. It keeps the last 14
-  dumps.
+- A small script (`infra/home/backup.sh`) writes a `pg_dump` to a folder you choose. Point it at a
+  second drive and run it nightly with cron. It keeps the last 14 dumps.
 - Restoring is a documented single command. Try it once, so you know it works.
 
 ### 4. Updates
 
-To update: `git pull`, `pnpm build`, `docker compose up -d --build`. Migrations run automatically
-before the API starts. Rebuilding every month or so also picks up security fixes in the base
-images.
+To update: copy or pull the new code, then `./infra/home/compose.sh up -d --build --wait`.
+Everything is built inside Docker, so the server needs neither Node nor pnpm. Migrations run
+automatically before the API starts. Rebuilding every month or so also picks up security fixes in
+the base images.
 
 ## Consequences
 

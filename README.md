@@ -71,6 +71,7 @@ packages/contracts       Zod schemas shared by web and API
 packages/database        Drizzle schema, SQL migrations, repositories
 scripts                  Compose wrapper and forbidden-content check
 infra/docker             Local PostgreSQL via Compose
+infra/home               Home server setup: images, Compose, backups (ADR 0009)
 e2e                      Playwright tests
 examples/demo-content    Public demo pack (colour-hunt), checked by `pnpm content:validate`
 docs                     Product, architecture, and ADRs (docs/adr)
@@ -86,6 +87,7 @@ docs                     Product, architecture, and ADRs (docs/adr)
 - `docs/PHASED-AI-CODING-PLAN.md` — staged implementation instructions for Claude Code.
 - `docs/ACCEPTANCE-TEST-PLAN.md` — quality gates and release checklist.
 - `docs/adr/` — architecture decision records.
+- `infra/home/README.md` — running it on a home server.
 - `CLAUDE.md` and `AGENTS.md` — persistent coding-agent instructions.
 
 This is a proposed baseline. Validate legal, privacy, hosting, and operational requirements before
