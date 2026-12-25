@@ -62,6 +62,14 @@ Keep the terminal open while you play. Next time, run `pnpm db:up` followed by `
 
 To stop the app, press **Ctrl+C** and run `pnpm db:down`.
 
+## History
+
+Adventure Buddy started as a small project for the Kanz AI hackathon. You can find the
+original entry on the [Kanz AI portfolio page](https://ka.nz/ai/fikrymaulana). The
+hackathon was a chance to try out an idea: helping children trade some screen time for
+exploring the world around them. Version 2.0 is a rebuild from scratch that grew from what
+that first version taught. It still has a lot to learn.
+
 ## Licence
 
 The code is licensed under [Apache 2.0](LICENSE). The dragon character and artwork are
