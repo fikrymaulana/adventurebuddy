@@ -11,5 +11,6 @@
 | [0007](0007-private-content-and-media-delivery.md) | Private content storage and media delivery   | Accepted (provisional) |
 | [0008](0008-pwa-caching-boundaries.md)             | PWA caching boundaries and offline behaviour | Accepted               |
 | [0009](0009-hosting-and-object-storage.md)         | Hosting for the personal MVP                 | Accepted               |
+| [0010](0010-narration-audio-generation.md)         | Generating narration audio for content packs | Accepted               |
 
 All ADRs listed in `docs/ARCHITECTURE.md` §10 are now drafted.
