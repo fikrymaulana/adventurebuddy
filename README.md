@@ -35,9 +35,15 @@ pnpm content:publish  # add the public demo adventure to the local catalogue
 pnpm dev            # API on http://127.0.0.1:3000, web on http://127.0.0.1:5173
 ```
 
-Open http://127.0.0.1:5173, create a parent account and add a child profile, then choose
-**Start child mode** and press **I'm Bored!** to play the demo adventure. From then on the app opens on
-the child's home screen; a grown-up presses and holds the button at the bottom to get back. The footer should say **Server ready**. If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
+Open http://127.0.0.1:5173 and press **I'm Bored!** to start immediately.
+By default the public demo is available. With a configured guest catalogue, each new start
+randomly selects an eligible adventure and avoids the previous one whenever possible. Hold
+the grown-up button and choose **Ages 6–8** to include older activities until reload.
+Guests can resume their temporary session. After the second completed adventure a grown-up can
+hold to sign in or register. Play remains available without an account.
+For saved history and preferences, hold the grown-up button, sign in, add a profile and choose
+**Start child mode**. Guest play is separate from profile history.
+If port 3000 is taken, set `API_PORT` and `API_PROXY_TARGET` to another port.
 
 No private content, credentials, or private repository access is required.
 

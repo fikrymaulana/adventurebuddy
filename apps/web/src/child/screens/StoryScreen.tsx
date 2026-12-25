@@ -32,6 +32,10 @@ export function StoryScreen({
   /** Set on an adventure's first step only. */
   adventure: AdventureSummary | undefined;
 }) {
+  const preview =
+    adventure && 'parentPreview' in adventure && typeof adventure.parentPreview === 'string'
+      ? adventure.parentPreview
+      : undefined;
   return (
     <>
       {adventure && (
@@ -58,6 +62,19 @@ export function StoryScreen({
         )}
       </div>
       <HearAgain audio={audio} muted={muted} />
+      {adventure && preview && (
+        <p className="rounded-2xl bg-white/90 px-4 py-3 text-base text-slate-900">
+          <strong>
+            For grown-ups ·{' '}
+            {adventure.ageBands.length === 1
+              ? 'Ages ' + adventure.ageBands.join('').replace('-', '–')
+              : 'Ages 4–8'}{' '}
+          </strong>
+          · {SETTING_TEXT[adventure.setting]} · {adventure.estimatedMinutes} min
+          <br />
+          {SUPERVISION_TEXT[adventure.supervisionLevel]} {preview}
+        </p>
+      )}
       <ChildButton
         pinned
         busy={busy}
@@ -68,7 +85,7 @@ export function StoryScreen({
       >
         {interaction.continueLabel}
       </ChildButton>
-      {adventure && (
+      {adventure && !preview && (
         <p className="text-base font-semibold text-slate-800">
           <span className="font-bold">For grown-ups: </span>
           {SUPERVISION_TEXT[adventure.supervisionLevel]} {SETTING_TEXT[adventure.setting]}. About{' '}

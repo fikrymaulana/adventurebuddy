@@ -29,7 +29,7 @@ import { ApiError, notFound } from '../errors.ts';
 /** An unfinished session stays resumable this long after its last step. */
 export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
-const ENGINE_TO_SESSION_STATUS = {
+export const ENGINE_TO_SESSION_STATUS = {
   active: 'active',
   paused: 'paused',
   completed: 'completed',
@@ -85,7 +85,7 @@ export function mediaUrl(sessionId: string, path: string): string {
 }
 
 /** The engine-facing part of a command request: the command without version and retry key. */
-function commandOf(request: SessionCommandRequest): AdventureCommand {
+export function commandOf(request: SessionCommandRequest): AdventureCommand {
   const fields = Object.entries(request).filter(
     ([key]) => key !== 'idempotencyKey' && key !== 'expectedSessionVersion',
   );

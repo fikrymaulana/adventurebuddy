@@ -67,3 +67,13 @@ export const childProfileResponseSchema = z
   })
   .strict();
 export type ChildProfileResponse = z.infer<typeof childProfileResponseSchema>;
+
+export const childHistorySchema = z
+  .object({
+    items: z.array(
+      z
+        .object({ id: idSchema, title: z.string().min(1).max(120), completedAt: timestampSchema })
+        .strict(),
+    ),
+  })
+  .strict();

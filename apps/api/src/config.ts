@@ -52,6 +52,16 @@ const envSchema = z
     CONTENT_SOURCE: z.enum(['directory', 's3']).default('directory'),
     /** Directory of packs, `<root>/<contentKey>/<version>/`. Outside the repo for private content. */
     CONTENT_ROOT: z.string().min(1).optional(),
+    GUEST_PACK_CHECKSUMS: z
+      .string()
+      .transform((value) => value.split(','))
+      .pipe(
+        z
+          .array(z.string().regex(/^[a-f0-9]{64}$/))
+          .min(1)
+          .max(100),
+      )
+      .optional(),
     CONTENT_BUCKET: z.string().min(1).optional(),
     /** Key prefix inside the bucket, ending in `/` (or empty). */
     CONTENT_PREFIX: z
@@ -99,6 +109,7 @@ export interface Config {
   webOrigins: string[];
   trustProxy: boolean;
   content: ContentConfig;
+  guestChecksums?: string[];
   /** Secure, `__Host-` prefixed cookies everywhere except local development and tests. */
   secureCookies: boolean;
 }
@@ -137,6 +148,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): C
   const parsed = result.data;
   return {
     env: parsed.NODE_ENV,
+    ...(parsed.GUEST_PACK_CHECKSUMS ? { guestChecksums: parsed.GUEST_PACK_CHECKSUMS } : {}),
     host: parsed.API_HOST,
     port: parsed.API_PORT,
     logLevel: parsed.LOG_LEVEL,

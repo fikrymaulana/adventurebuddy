@@ -79,7 +79,7 @@ export interface NewSession {
 async function insertSession(db: Database, input: NewSession): Promise<CreateSessionResult> {
   return db.transaction(async (tx) => {
     const [child] = await tx
-      .select({ id: childProfiles.id })
+      .select({ id: childProfiles.id, ageBand: childProfiles.ageBand })
       .from(childProfiles)
       .where(
         and(
@@ -91,7 +91,7 @@ async function insertSession(db: Database, input: NewSession): Promise<CreateSes
     if (!child) return { ok: false, reason: 'child_not_found' };
 
     const [adventure] = await tx
-      .select({ id: adventureCatalogue.id })
+      .select({ id: adventureCatalogue.id, ageBands: adventureCatalogue.ageBands })
       .from(adventureCatalogue)
       .where(
         and(
@@ -100,7 +100,8 @@ async function insertSession(db: Database, input: NewSession): Promise<CreateSes
           eq(adventureCatalogue.publishedVersion, input.contentVersion),
         ),
       );
-    if (!adventure) return { ok: false, reason: 'adventure_unavailable' };
+    if (!adventure?.ageBands.includes(child.ageBand))
+      return { ok: false, reason: 'adventure_unavailable' };
 
     const sameAdventure = and(
       eq(adventureSessions.childProfileId, input.childProfileId),

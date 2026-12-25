@@ -62,7 +62,16 @@ Trusted internal operator who validates, publishes, versions, and disables propr
 
 ## 5. Core journeys
 
-### A. Parent onboarding
+### Guest play (default for new visitors)
+
+- Open directly on the companion and **I'm Bored!**. No account, nickname, age selection or setup is required.
+- Start immediately with adventures suitable for ages 4–5. A grown-up may hold the parent button to select ages 6–8 without registering. This choice resets on reload.
+- Choose randomly from the published guest selection for the age band. Exclude the last adventure whenever another is eligible. Offer explicit resume for an eligible open adventure.
+- Keep the public demo as the default for installations without a configured guest selection.
+- Count completed adventures only. After the second completion show one optional reminder for grown-ups. Further play remains free of registration gates.
+- Account creation and sign-in stay behind the grown-up hold control. Only signed-in profiles save completion history and personal preferences. Earlier guest activity stays separate.
+
+### A. Optional parent onboarding
 1. Parent signs up or signs in.
 2. Parent creates a child profile using a nickname and broad age band.
 3. Parent reviews supervision and privacy information.
@@ -76,8 +85,8 @@ Acceptance:
 
 ### B. Start an adventure
 1. The child home opens directly, with the companion and one button: **I'm Bored!**
-2. The profile is already known: the only one, or the one a grown-up chose on this device.
-3. The app picks a random adventure for the child's age band, avoiding the previous one.
+2. For signed-in play the profile is already known: the only one, or the one a grown-up chose on this device.
+3. For signed-in play the app picks a random adventure for the child's age band, avoiding the previous one.
 4. The first step shows supervision needs, setting and duration for a grown-up.
 5. Server creates a session and pins it to a content version.
 6. Character introduces the mission.

@@ -1,5 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 
+export async function openParent(page: Page) {
+  await page.goto('/');
+  const hold = page.getByRole('button', { name: 'Grown-ups: hold for age & sign in' });
+  const create = page.getByRole('button', { name: 'Create a new account' });
+  await expect(hold.or(create)).toBeVisible();
+  if (await hold.isVisible()) await hold.press('Space', { delay: 2100 });
+}
+
 /** Registers a new parent with one child, Sky, and waits for the dashboard. */
 export async function parentWithChild(page: Page, prefix = 'e2e') {
   const email = `${prefix}-${String(Date.now())}-${String(Math.floor(Math.random() * 1e6))}@example.test`;
@@ -8,7 +16,7 @@ export async function parentWithChild(page: Page, prefix = 'e2e') {
   await page
     .context()
     .setExtraHTTPHeaders({ 'x-forwarded-for': `10.${part()}.${part()}.${part()}` });
-  await page.goto('/');
+  await openParent(page);
   await page.getByRole('button', { name: 'Create a new account' }).tap();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('correct horse battery');

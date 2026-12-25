@@ -6,6 +6,7 @@ import { buildApp, type BuildAppOptions } from '../src/app.ts';
 import { testAppOptions, WEB_ORIGIN } from './support.ts';
 
 const TABLES = [
+  'guest_sessions',
   'adventure_completions',
   'adventure_events',
   'adventure_sessions',

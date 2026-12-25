@@ -1,7 +1,8 @@
+import { openParent } from './helpers.ts';
 import { expect, test } from '@playwright/test';
 
 test('web app loads and reaches a ready API', async ({ page }) => {
-  await page.goto('/');
+  await openParent(page);
   await expect(page.getByRole('heading', { name: 'Adventure Buddy' })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Server ready');
 });

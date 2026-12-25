@@ -36,7 +36,7 @@ export function HoldToExit({
   return (
     <button
       type="button"
-      className="relative min-h-12 overflow-hidden rounded-xl border-2 border-slate-500 bg-white px-4 text-base font-semibold text-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-900"
+      className="relative min-h-12 overflow-hidden rounded-full bg-white/75 px-4 text-sm font-semibold text-slate-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-900"
       onPointerDown={start}
       onPointerUp={cancel}
       onPointerLeave={cancel}

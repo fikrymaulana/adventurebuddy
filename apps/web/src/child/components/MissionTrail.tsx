@@ -14,7 +14,9 @@ export function MissionTrail({ number }: { number: number }) {
           ⭐
         </span>
       ))}
-      <span className="ab-pop h-5 w-5 rounded-full border-2 border-white bg-[#e8430a]" />
+      <span className="ab-pop rounded-full bg-amber-100 px-4 py-1 font-black text-amber-950">
+        Mission {number}
+      </span>
     </div>
   );
 }

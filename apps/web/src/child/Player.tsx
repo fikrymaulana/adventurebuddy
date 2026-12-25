@@ -13,12 +13,15 @@ import { ChildButton } from './components/ChildButton.tsx';
 import { ChildScreen } from './components/ChildScreen.tsx';
 import { forgetSession, rememberMissions } from './device.ts';
 import { missionKey, spokenText, themeFor } from './interaction.ts';
+import { HoldToExit } from './HoldToExit.tsx';
 import { InteractionView } from './InteractionView.tsx';
 import { controlButton } from './styles.ts';
 import { useStepAudio } from './useStepAudio.ts';
 
 interface Props {
   initial: SessionView;
+  guest?: boolean;
+  onParent?: () => void;
   voiceEnabled: boolean;
   /** The adventure's catalogue entry, shown on its first step. */
   adventure?: AdventureSummary | undefined;
@@ -38,7 +41,15 @@ function withMission(missions: string[], view: SessionView): string[] {
  * The full-screen player. It only ever shows the step the server returned: commands are intent,
  * and the server's answer (or its current view, after a conflict) replaces local state.
  */
-export function Player({ initial, voiceEnabled, adventure, earlierMissions = [], onLeave }: Props) {
+export function Player({
+  guest = false,
+  onParent,
+  initial,
+  voiceEnabled,
+  adventure,
+  earlierMissions = [],
+  onLeave,
+}: Props) {
   const [view, setView] = useState(initial);
   const [missions, setMissions] = useState(() => withMission(earlierMissions, initial));
   const show = useCallback((next: SessionView) => {
@@ -72,9 +83,10 @@ export function Player({ initial, voiceEnabled, adventure, earlierMissions = [],
   );
 
   useEffect(() => {
+    if (guest) return;
     if (ended) forgetSession();
     else rememberMissions(sessionId, missions);
-  }, [ended, sessionId, missions]);
+  }, [ended, sessionId, missions, guest]);
 
   useEffect(() => {
     // A new step starts at its top, even if the last one was scrolled.
@@ -89,7 +101,7 @@ export function Player({ initial, voiceEnabled, adventure, earlierMissions = [],
       setBusy(true);
       setUnsent(null);
       setProblem(null);
-      const result = await sendCommand(sessionId, pending);
+      const result = await sendCommand(sessionId, pending, guest);
       inFlight.current = false;
       setBusy(false);
       if (result.ok) {
@@ -106,25 +118,26 @@ export function Player({ initial, voiceEnabled, adventure, earlierMissions = [],
         return;
       }
       // Anything else (paused elsewhere, ended, not valid any more): show the server's state.
-      const fresh = await getSession(sessionId);
-      if (fresh.ok) show(fresh.data);
-      else setProblem(fresh.message);
+      const fresh = await getSession(sessionId, guest);
+      if (fresh.ok && fresh.data.session.id === sessionId) show(fresh.data);
+      else if (guest) onLeave();
+      else setProblem(fresh.ok ? 'Please try again.' : fresh.message);
     },
-    [sessionId, show],
+    [sessionId, show, guest, onLeave],
   );
 
   // Back online: re-read the server's state, then resend a lost command once with its original
   // key. The server applies a key at most once, so this can never skip or repeat a step.
   const reconnect = useCallback(() => {
     void (async () => {
-      const fresh = await getSession(sessionId);
-      if (fresh.ok) show(fresh.data);
+      const fresh = await getSession(sessionId, guest);
+      if (fresh.ok && fresh.data.session.id === sessionId) show(fresh.data);
       if (unsent && !autoRetried.current.has(unsent.idempotencyKey)) {
         autoRetried.current.add(unsent.idempotencyKey);
         await submit(unsent);
       }
     })();
-  }, [sessionId, unsent, submit, show]);
+  }, [sessionId, unsent, submit, show, guest]);
   useOnReconnect(reconnect);
 
   const command = (next: AdventureCommand) => {
@@ -269,6 +282,15 @@ export function Player({ initial, voiceEnabled, adventure, earlierMissions = [],
             headingRef={headingRef}
             onAgain={onLeave}
           />
+          {guest && onParent && 'remindParent' in view && view.remindParent === true && (
+            <aside className="ab-trial-note rounded-3xl bg-white/90 p-3 text-base text-slate-900">
+              <p className="mb-2">
+                <strong>For grown-ups</strong> · Two adventures complete! Sign up to save future
+                history and settings, or keep playing as a guest.
+              </p>
+              <HoldToExit onExit={onParent} label="Hold for parent sign in" />
+            </aside>
+          )}
         </article>
       ) : (
         <>

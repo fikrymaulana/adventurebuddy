@@ -38,6 +38,13 @@ export function ChildScreen({
         aria-hidden="true"
         className="pointer-events-none absolute -right-10 bottom-20 h-56 w-56 rounded-full bg-purple-400/20 blur-2xl"
       />
+      {theme === 'home' && (
+        <div aria-hidden="true" className="ab-meadow">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       {header}
       <main
         className={`relative flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 sm:max-w-xl sm:gap-7 ${step ? 'ab-step' : ''}`}

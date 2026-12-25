@@ -1,5 +1,7 @@
 import {
   childProfileResponseSchema,
+  childHistorySchema,
+  type ChildPreferences,
   currentUserResponseSchema,
   type AgeBand,
 } from '@adventure-buddy/contracts';
@@ -41,3 +43,14 @@ export const createChild = (nickname: string, ageBand: AgeBand) =>
 
 export const deleteChild = (childId: string) =>
   apiRequest(`/api/v1/children/${encodeURIComponent(childId)}`, { method: 'DELETE' });
+
+export const getHistory = (id: string) =>
+  apiRequest('/api/v1/children/' + encodeURIComponent(id) + '/history', {
+    schema: childHistorySchema,
+  });
+export const savePreferences = (id: string, preferences: ChildPreferences) =>
+  apiRequest('/api/v1/children/' + encodeURIComponent(id), {
+    method: 'PATCH',
+    body: { preferences },
+    schema: childProfileResponseSchema,
+  });

@@ -11,3 +11,4 @@ export * from './repositories/publications.ts';
 export * from './repositories/sessions.ts';
 export * from './repositories/users.ts';
 export * as schema from './schema/index.ts';
+export * from './repositories/guests.ts';

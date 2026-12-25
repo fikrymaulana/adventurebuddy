@@ -28,6 +28,7 @@ const app = await buildApp({
   checkDatabase: () => checkConnection(pool),
   db: createDatabase(pool),
   content: contentProviderFor(config.content),
+  guestChecksums: config.guestChecksums,
   webOrigins: config.webOrigins,
   secureCookies: config.secureCookies,
   trustProxy: config.trustProxy,

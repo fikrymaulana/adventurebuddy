@@ -164,6 +164,26 @@ Use optimistic concurrency (`session_version`) and idempotency keys.
 3. Engine resolves current interaction from server state.
 4. API returns current interaction only.
 
+### Guest play
+
+Guest play uses a separate HttpOnly cookie and a single replaceable PostgreSQL snapshot.
+No user or profile is created. The player ID in the session DTO is a random placeholder.
+The server stores a hashed token, the current engine state, a capped completion counter and
+up to 32 command receipts. The browser never receives the graph. Clearing the cookie or expiry
+resets the trial. Expired rows are pruned as new guest devices start. No history is imported.
+
+GET /api/v1/guest returns the current guest view or null. POST to the same endpoint starts
+an adventure chosen by the server under a row lock. GUEST_PACK_CHECKSUMS is a server-only
+allowlist of reviewed pack hashes. When unset, only the public all-ages text demo is eligible.
+Filter published versions by the selected age band (default 4–5), exclude the last ID if multiple
+candidates remain and sample uniformly. Validate the age band on every activity in the selected pack.
+Replacing an open adventure requires its current ID. Media URLs are scoped to the guest cookie,
+session and current interaction. Byte ranges are supported and responses are private, no-store.
+POST /api/v1/guest/:sessionId/commands applies a versioned command under a row lock.
+Withdrawal or a changed publication checksum prevents resuming the old state.
+GET /api/v1/children/:childId/history requires an authenticated owner and returns completion
+titles and dates for that profile only.
+
 ## 6. API outline
 
 ### Auth

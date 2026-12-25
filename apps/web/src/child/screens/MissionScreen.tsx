@@ -23,11 +23,11 @@ export function MissionScreen({
   const { safety } = interaction;
   return (
     <>
-      <MissionTrail number={missionNumber} />
       <div className="ab-unwrap flex w-full flex-col items-center">
         <CharacterCompanion mood={moodFor(interaction, audio.state === 'playing')} size="sm" />
         {/* The companion stands on the card. */}
-        <div className="ab-card -mt-3 w-full rounded-[2rem] border-4 border-t-[1rem] border-yellow-300 bg-white p-5 shadow-2xl sm:p-7">
+        <div className="ab-card -mt-3 w-full rounded-[2rem] border-b-4 border-amber-200 bg-white p-4 shadow-lg sm:p-5">
+          <MissionTrail number={missionNumber} />
           {interaction.character && <NameTag character={interaction.character} />}
           {interaction.image ? (
             <img
@@ -36,7 +36,7 @@ export function MissionScreen({
               className="mx-auto mb-3 max-h-44 rounded-2xl object-contain"
             />
           ) : (
-            <p aria-hidden="true" className="mb-2 text-5xl leading-none short:hidden">
+            <p aria-hidden="true" className="my-1 text-4xl leading-none short:hidden">
               {interaction.type === 'observation' ? '👀' : '👣'}
             </p>
           )}
@@ -63,16 +63,18 @@ export function MissionScreen({
           );
         }}
       >
+        <span aria-hidden="true">✓ </span>
         {interaction.doneLabel}
       </ChildButton>
       <button
         type="button"
         disabled={busy}
-        className="min-h-14 rounded-full px-6 text-lg font-bold text-slate-900 underline decoration-2 underline-offset-4 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-900 disabled:opacity-60"
+        className="min-h-12 rounded-full bg-white/60 px-6 text-lg font-bold text-slate-900 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-900 disabled:opacity-60"
         onClick={() => {
           onCommand({ command: 'activity_skipped', activityKey: interaction.activityKey });
         }}
       >
+        <span aria-hidden="true">↷ </span>
         {interaction.skipLabel}
       </button>
       <div className="flex w-full flex-col gap-2 rounded-3xl bg-white/85 p-4 text-left text-base">

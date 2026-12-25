@@ -1,6 +1,7 @@
 import { readPackDirectory } from '@adventure-buddy/content-provider';
 import {
   adventureDetailSchema,
+  guestViewSchema,
   apiErrorResponseSchema,
   sessionConflictResponseSchema,
   sessionViewSchema,
@@ -170,6 +171,15 @@ describe('adventure sessions', () => {
       'SELECT session_id AS "sessionId", reward_key AS "rewardKey" FROM adventure_completions',
     );
     expect(completions).toEqual([{ sessionId: done.session.id, rewardKey: 'colour-explorer' }]);
+
+    const url = '/api/v1/children/' + childProfileId + '/history';
+    const history = await send({ method: 'GET', url, token });
+    expect(history.json()).toMatchObject({
+      items: [{ title: 'Colour Hunt', completedAt: done.session.completedAt }],
+    });
+    expect((await send({ method: 'GET', url })).statusCode).toBe(401);
+    const other = await register('other-history@example.test');
+    expect((await send({ method: 'GET', url, token: other })).statusCode).toBe(404);
 
     const after = await command(token, done, { command: 'continue' });
     expect(after.statusCode).toBe(409);
@@ -403,5 +413,50 @@ describe('adventure sessions', () => {
     const response = await start(token, childProfileId, '01930000-0000-7000-8000-000000000009');
     expect(response.statusCode).toBe(404);
     expect(errorCode(response.body)).toBe('adventure_unavailable');
+  });
+});
+
+describe('guest demo', () => {
+  it('scopes a temporary session to the cookie and counts each completion only once', async () => {
+    await publishDemo();
+    const url = '/api/v1/guest';
+    const start = await send({ method: 'POST', url, payload: {} });
+    expect(start.statusCode).toBe(200);
+    const cookie = start.cookies.find((item) => item.name === 'ab_guest');
+    expect(cookie?.httpOnly).toBe(true);
+    const headers = { cookie: 'ab_guest=' + String(cookie?.value) };
+    expect((await send({ method: 'GET', url })).json()).toBeNull();
+    expect(start.body).not.toContain('currentNodeKey');
+    let current = guestViewSchema.parse(start.json());
+    for (let round = 1; round <= 3; round++) {
+      if (round > 1)
+        current = guestViewSchema.parse(
+          (await send({ method: 'POST', url, payload: {}, headers })).json(),
+        );
+      const commandUrl = url + '/' + current.session.id + '/commands';
+      for (const action of [
+        ...toActivity,
+        { command: 'activity_completed', activityKey: 'find-red' },
+        { command: 'observation_done' },
+        { command: 'answer_selected', answerKey: 'green' },
+        { command: 'continue' },
+      ]) {
+        const payload = {
+          ...action,
+          expectedSessionVersion: current.session.sessionVersion,
+          idempotencyKey: newKey(),
+        };
+        const response = await send({ method: 'POST', url: commandUrl, payload, headers });
+        expect(response.statusCode).toBe(200);
+        current = guestViewSchema.parse(response.json());
+        expect((await send({ method: 'POST', url: commandUrl, payload, headers })).json()).toEqual(
+          current,
+        );
+      }
+      expect(current.session.status).toBe('completed');
+      expect(current.remindParent).toBe(round === 2);
+    }
+    expect(await query('SELECT id FROM users')).toHaveLength(0);
+    expect(await query('SELECT id FROM adventure_completions')).toHaveLength(0);
   });
 });

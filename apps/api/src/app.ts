@@ -7,6 +7,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { registerOriginGuard } from './auth/origin-guard.ts';
 import { registerSessionResolution } from './auth/session.ts';
 import { rateLimited, registerErrorHandling } from './errors.ts';
+import { guestRoutes } from './routes/guest.ts';
 import { adventureRoutes } from './routes/adventures.ts';
 import { authRoutes } from './routes/auth.ts';
 import { childRoutes } from './routes/children.ts';
@@ -20,6 +21,7 @@ export interface BuildAppOptions extends HealthRouteOptions {
   db: Database;
   /** Loads the immutable, validated pack a session is pinned to. */
   content: ContentProvider;
+  guestChecksums?: readonly string[] | undefined;
   /** Clock for session expiry; tests substitute it. */
   now?: () => Date;
   /** Origins allowed to make state-changing requests (ADR 0005). */
@@ -82,6 +84,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   authRoutes(app, options);
   childRoutes(app, options);
   adventureRoutes(app, options);
+  guestRoutes(app, options);
   sessionRoutes(app, {
     sessions: createSessionService({
       db: options.db,

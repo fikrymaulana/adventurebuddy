@@ -22,11 +22,16 @@ describe('companion', () => {
   });
 
   it('is a visibly different drawing in every mood, so it works without motion', () => {
+    const { container, rerender } = render(<CharacterCompanion mood="idle" />);
     const drawings = CHARACTER_MOODS.map((mood) => {
-      const { container } = render(<CharacterCompanion mood={mood} />);
-      // Curious differs by its tilted head (CSS), excited and celebrating by movement only.
-      return container.querySelector('svg')?.innerHTML;
+      rerender(<CharacterCompanion mood={mood} />);
+      // Reuse the same gradient ID and ignore animation classes when comparing poses.
+      const drawing = container.querySelector('svg')?.cloneNode(true) as SVGElement;
+      drawing.querySelectorAll('[class]').forEach((element) => {
+        element.removeAttribute('class');
+      });
+      return drawing.innerHTML;
     });
-    expect(new Set(drawings).size).toBe(CHARACTER_MOODS.length - 1);
+    expect(new Set(drawings).size).toBe(CHARACTER_MOODS.length);
   });
 });

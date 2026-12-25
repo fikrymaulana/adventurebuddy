@@ -1,8 +1,10 @@
 import {
   adventureSummarySchema,
+  guestViewSchema,
   sessionConflictResponseSchema,
   sessionViewSchema,
   type AdventureCommand,
+  type AgeBand,
   type SessionView,
 } from '@adventure-buddy/contracts';
 import { z } from 'zod';
@@ -21,10 +23,19 @@ export const startSession = (childProfileId: string, adventureId: string) =>
     schema: sessionViewSchema,
   });
 
-export const getSession = (sessionId: string) =>
-  apiRequest(`/api/v1/adventure-sessions/${encodeURIComponent(sessionId)}`, {
-    schema: sessionViewSchema,
+export const getGuest = () => apiRequest('/api/v1/guest', { schema: guestViewSchema.nullable() });
+export const startGuest = (ageBand: AgeBand, replace?: string) =>
+  apiRequest('/api/v1/guest', {
+    method: 'POST',
+    body: { ageBand, replace },
+    schema: guestViewSchema,
   });
+export const getSession = (sessionId: string, guest = false) =>
+  guest
+    ? apiRequest('/api/v1/guest', { schema: guestViewSchema })
+    : apiRequest(`/api/v1/adventure-sessions/${encodeURIComponent(sessionId)}`, {
+        schema: sessionViewSchema,
+      });
 
 /** Ends a session without needing its current version. Repeatable. */
 export const abandonSession = (sessionId: string) =>
@@ -48,16 +59,19 @@ export function newPendingCommand(command: AdventureCommand, view: SessionView):
   };
 }
 
-export const sendCommand = (sessionId: string, pending: PendingCommand) =>
-  apiRequest(`/api/v1/adventure-sessions/${encodeURIComponent(sessionId)}/commands`, {
-    method: 'POST',
-    body: {
-      ...pending.command,
-      expectedSessionVersion: pending.expectedSessionVersion,
-      idempotencyKey: pending.idempotencyKey,
+export const sendCommand = (sessionId: string, pending: PendingCommand, guest = false) =>
+  apiRequest(
+    `/api/v1/${guest ? 'guest' : 'adventure-sessions'}/${encodeURIComponent(sessionId)}/commands`,
+    {
+      method: 'POST',
+      body: {
+        ...pending.command,
+        expectedSessionVersion: pending.expectedSessionVersion,
+        idempotencyKey: pending.idempotencyKey,
+      },
+      schema: guest ? guestViewSchema : sessionViewSchema,
     },
-    schema: sessionViewSchema,
-  });
+  );
 
 /** The current view carried by a `session_conflict` failure, if it is one. */
 export function conflictView(failure: ApiFailure): SessionView | undefined {

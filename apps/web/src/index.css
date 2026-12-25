@@ -37,13 +37,11 @@
   .ab-step > .ab-bubble {
     margin-bottom: 0.75rem;
   }
-  .ab-step :is(.ab-beside, .ab-hear, .ab-trail) {
+  .ab-step :is(.ab-beside, .ab-hear) {
     grid-column: 1;
     grid-row: 1;
   }
-  .ab-step .ab-trail {
-    align-self: start;
-  }
+
   .ab-step .ab-hear {
     grid-row: 2;
   }
@@ -88,13 +86,13 @@
   transform-origin: 100px 65px;
 }
 .ab-dragon-mouth {
-  transform-origin: 100px 91px;
+  transform-origin: 100px 96px;
 }
 .ab-dragon-arm-left {
-  transform-origin: 60px 100px;
+  transform-origin: 60px 128px;
 }
 .ab-dragon-arm-right {
-  transform-origin: 140px 100px;
+  transform-origin: 140px 128px;
 }
 /* A pose, not motion: kept when motion is reduced. */
 [data-mood='curious'] .ab-dragon-head {
@@ -273,4 +271,158 @@
     opacity: 0;
     transform: translate(var(--ab-x), var(--ab-y)) rotate(420deg) scale(0.8);
   }
+}
+
+.ab-child-screen {
+  gap: 0.75rem;
+  color: #153352;
+}
+.ab-child-screen main {
+  gap: clamp(0.65rem, 1.8dvh, 1.25rem);
+}
+.ab-child-screen .ab-chunky {
+  max-width: 25rem;
+  border-radius: 2.5rem;
+  background-image: linear-gradient(#fff2, transparent 55%);
+  &:not(:focus-visible) {
+    box-shadow: inset 0 4px 0 #ffffff38;
+  }
+}
+.ab-child-screen .ab-bubble {
+  border: 0;
+  box-shadow: 0 6px 0 #2156881a;
+}
+.ab-bubble > span:last-child {
+  border: 0;
+}
+.ab-child-screen[data-theme='home'] {
+  background: linear-gradient(#80d6ff, #d5f8ff 58%, #ffefa7);
+}
+.ab-meadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 23% at 96% 103%, #60ceaa 99%, transparent 100%),
+    radial-gradient(ellipse 95% 28% at 5% 103%, #9ce28b 99%, transparent 100%),
+    radial-gradient(ellipse 78% 23% at 79% 95%, #bdec9a 99%, transparent 100%);
+}
+.ab-meadow i {
+  position: absolute;
+  left: -5%;
+  top: 31%;
+  width: clamp(5rem, 24vw, 19rem);
+  aspect-ratio: 4;
+  background: #ffffffbd;
+  border-radius: 100vw;
+}
+.ab-meadow i::before,
+.ab-meadow i::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: inherit;
+}
+.ab-meadow i::after {
+  left: 51%;
+  width: 35%;
+}
+.ab-meadow i:nth-child(2) {
+  left: auto;
+  right: -6%;
+  top: 15%;
+  scale: 0.85;
+}
+.ab-meadow i:last-child {
+  left: auto;
+  right: -7%;
+  top: 55%;
+  scale: 0.65;
+}
+[data-theme='home'] h1 {
+  font-size: clamp(2.3rem, min(13vw, 7dvh), 5rem);
+  line-height: 0.98;
+  transform: rotate(-4deg);
+  color: white;
+  -webkit-text-stroke: 0.14em #154778;
+  paint-order: stroke fill;
+  text-shadow: 0 0.09em #154778;
+  margin-bottom: 0.18em;
+}
+[data-theme='home'] h1 span {
+  display: block;
+}
+[data-theme='home'] h1 span + span {
+  color: #ffda54;
+  font-size: 1.16em;
+}
+[data-theme='home'] .ab-chunky:first-of-type,
+[data-theme='home'] .ab-chunky.sticky {
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  padding-block: 0.95rem;
+}
+[data-theme='home'] main > .ab-beside {
+  position: relative;
+}
+[data-theme='home'] main > .ab-beside::before,
+[data-theme='home'] main > .ab-beside::after {
+  position: absolute;
+  content: '✦';
+  color: #ffb216;
+  font-size: 2.4rem;
+  left: 0;
+  top: 16%;
+}
+[data-theme='home'] main > .ab-beside::after {
+  left: auto;
+  right: 0;
+  top: 4%;
+  font-size: 1.6rem;
+}
+@media (orientation: portrait) {
+  [data-theme='home'] .ab-companion {
+    width: min(75vw, 35dvh, 23rem);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+@media (max-height: 660px) {
+  .ab-child-screen main {
+    gap: 0.5rem;
+  }
+  .ab-child-screen .ab-card {
+    padding-block: 0.5rem;
+  }
+  .ab-child-screen .ab-bubble {
+    padding: 0.75rem;
+  }
+  .ab-child-screen .ab-chunky {
+    padding-block: 0.65rem;
+  }
+  [data-theme='home'] .ab-companion {
+    width: 8rem;
+    height: 8rem;
+  }
+}
+@media (orientation: portrait) {
+  .ab-child-screen article.ab-step {
+    gap: clamp(0.625rem, 1.6dvh, 1.25rem);
+  }
+}
+
+/* Keep the optional parent note in view without hiding the play-again button. */
+.ab-step:has(.ab-trial-note) {
+  row-gap: 0.65rem;
+}
+.ab-step:has(.ab-trial-note) .ab-companion {
+  width: clamp(5rem, 18dvh, 12rem);
+  height: auto;
+  aspect-ratio: 1;
+}
+.ab-step:has(.ab-trial-note) .ab-title {
+  font-size: clamp(1.6rem, 4dvh, 2.5rem);
 }

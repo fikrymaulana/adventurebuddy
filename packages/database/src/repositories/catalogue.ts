@@ -1,5 +1,5 @@
-import { and, asc, eq } from 'drizzle-orm';
-import type { Database } from '../client.ts';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { Database, Transaction } from '../client.ts';
 import { adventureCatalogue, contentPublications } from '../schema/content.ts';
 import type { ADVENTURE_SETTINGS, AGE_BANDS, SUPERVISION_LEVELS } from '../schema/enums.ts';
 
@@ -46,11 +46,8 @@ export async function listPublishedAdventures(db: Database): Promise<AdventureSu
     .orderBy(asc(adventureCatalogue.title), asc(adventureCatalogue.id));
 }
 
-export async function findPublishedAdventure(
-  db: Database,
-  adventureId: string,
-): Promise<AdventureDetailRow | undefined> {
-  const [row] = await db
+function publishedDetails(db: Database | Transaction) {
+  return db
     .select({
       ...summaryColumns,
       parentPreview: adventureCatalogue.parentPreview,
@@ -67,9 +64,31 @@ export async function findPublishedAdventure(
         eq(contentPublications.version, adventureCatalogue.publishedVersion),
         eq(contentPublications.status, 'published'),
       ),
-    )
-    .where(and(eq(adventureCatalogue.id, adventureId), isPublished));
-  // A published entry always has a version (check constraint); narrow the type for callers.
+    );
+}
+
+export async function findPublishedAdventure(
+  db: Database,
+  adventureId: string,
+): Promise<AdventureDetailRow | undefined> {
+  const [row] = await publishedDetails(db).where(
+    and(eq(adventureCatalogue.id, adventureId), isPublished),
+  );
   if (row?.publishedVersion == null) return undefined;
   return { ...row, publishedVersion: row.publishedVersion };
+}
+
+/** The local demo is the only default. An explicit list replaces it, including on withdrawal. */
+export async function guestCatalogue(
+  tx: Transaction,
+  checksums?: readonly string[],
+): Promise<AdventureDetailRow[]> {
+  const allowed =
+    checksums === undefined
+      ? eq(adventureCatalogue.contentKey, 'colour-hunt')
+      : inArray(contentPublications.checksum, [...checksums]);
+  const rows = await publishedDetails(tx).where(and(isPublished, allowed));
+  return rows.flatMap((row) =>
+    row.publishedVersion === null ? [] : [{ ...row, publishedVersion: row.publishedVersion }],
+  );
 }

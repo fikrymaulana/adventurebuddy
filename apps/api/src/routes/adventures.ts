@@ -20,7 +20,7 @@ import type { ZodTypeProvider } from '../zod.ts';
 const listResponseSchema = z.object({ items: z.array(adventureSummarySchema) }).strict();
 const paramsSchema = z.object({ adventureId: idSchema }).strict();
 
-function toSummary(row: AdventureSummaryRow): AdventureSummary {
+export function toSummary(row: AdventureSummaryRow): AdventureSummary {
   return {
     id: row.id,
     title: row.title,

@@ -70,8 +70,20 @@ function fillSignIn(email: string, password: string) {
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
 }
 
+describe('guest entry', () => {
+  it('starts at the play button without collecting child or parent details', async () => {
+    routes['GET /api/v1/guest'] = () => Response.json(null);
+    render(<App />);
+    expect(await screen.findByRole('button', { name: "I'm Bored!" })).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(calls.some((c) => c.url.includes('children'))).toBe(false);
+  });
+});
 describe('parent sign in', () => {
-  it('shows the sign-in form when nobody is signed in', async () => {
+  beforeEach(() => {
+    setParentArea(true);
+  });
+  it('shows the sign-in form in the parent area', async () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Parent sign in' })).toBeTruthy();
   });

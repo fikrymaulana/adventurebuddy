@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = Boolean(process.env.CI);
@@ -37,7 +40,14 @@ export default defineConfig({
       command: 'pnpm --filter @adventure-buddy/api dev',
       url: `http://127.0.0.1:${apiPort}/api/v1/health/live`,
       // Lets each test be its own client for the sign-up limit (see parentWithChild).
-      env: { TRUST_PROXY: 'true' },
+      env: {
+        TRUST_PROXY: 'true',
+        CONTENT_SOURCE: 'directory',
+        CONTENT_ROOT: resolve('examples/demo-content'),
+        GUEST_PACK_CHECKSUMS: createHash('sha256')
+          .update(readFileSync('examples/demo-content/colour-hunt/pack.json'))
+          .digest('hex'),
+      },
       reuseExistingServer: !isCI,
       timeout: 30_000,
     },

@@ -2,6 +2,7 @@ import { createDirectoryContentProvider } from '@adventure-buddy/content-provide
 import { writeMediaPack } from '@adventure-buddy/content-provider/testing';
 import {
   apiErrorResponseSchema,
+  guestViewSchema,
   sessionViewSchema,
   type AdventureCommand,
   type SessionView,
@@ -21,7 +22,7 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const { send, register, db } = useApi({ content });
+const { send, register, db } = useApi({ content, guestChecksums: [fixture.checksum] });
 
 const fileName = (path: string) => path.replace(/^media\//, '');
 const errorCode = (body: string) => apiErrorResponseSchema.parse(JSON.parse(body)).error.code;
@@ -222,4 +223,44 @@ describe('step media', () => {
       expect(response.body).not.toContain('{"schemaVersion"');
     },
   );
+});
+
+it('streams only current guest media and keeps replacement sessions separate', async () => {
+  await setUp();
+  const url = '/api/v1/guest';
+  const started = await send({ method: 'POST', url, payload: {} });
+  const first = guestViewSchema.parse(started.json());
+  const headers = {
+    cookie: 'ab_guest=' + String(started.cookies.find((c) => c.name === 'ab_guest')?.value),
+  };
+  const audio = first.step?.interaction.audio?.url;
+  if (!audio) throw new Error('Missing guest audio');
+  const response = await send({
+    method: 'GET',
+    url: audio,
+    headers: { ...headers, range: 'bytes=0-2' },
+  });
+  expect(response.statusCode).toBe(206);
+  expect(response.headers['cache-control']).toBe('private, no-store');
+  expect(response.rawPayload.toString()).toBe('ID3');
+  const advance = await send({
+    method: 'POST',
+    url: url + '/' + first.session.id + '/commands',
+    headers,
+    payload: {
+      command: 'continue',
+      expectedSessionVersion: 1,
+      idempotencyKey: 'guest-test-command-001',
+    },
+  });
+  expect(advance.statusCode).toBe(200);
+  expect((await send({ method: 'GET', url: audio, headers })).statusCode).toBe(404);
+  const second = await send({
+    method: 'POST',
+    url,
+    payload: { replace: first.session.id },
+    headers,
+  });
+  expect(second.statusCode).toBe(200);
+  expect((await send({ method: 'GET', url: audio, headers })).statusCode).toBe(404);
 });

@@ -1,3 +1,4 @@
+import { openParent } from './helpers.ts';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { parentWithChild, startDemo } from './helpers.ts';
@@ -25,7 +26,7 @@ async function expectAccessible(page: Page, label: string) {
 }
 
 test('the parent area, child home and first steps meet WCAG AA', async ({ page }) => {
-  await page.goto('/');
+  await openParent(page);
   await expect(page.getByRole('button', { name: 'Create a new account' })).toBeVisible();
   await expectAccessible(page, 'sign in');
 

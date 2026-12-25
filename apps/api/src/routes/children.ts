@@ -1,5 +1,6 @@
 import {
   childProfileResponseSchema,
+  childHistorySchema,
   createChildProfileRequestSchema,
   idSchema,
   updateChildProfileRequestSchema,
@@ -9,6 +10,7 @@ import {
   createChildProfile,
   findChildProfile,
   listChildProfiles,
+  listCompletionsForChild,
   softDeleteChildProfile,
   updateChildProfile,
   type ChildProfile,
@@ -89,6 +91,24 @@ export function childRoutes(app: FastifyInstance, { db }: { db: Database }): voi
       });
       if (!profile) throw notFound();
       return toResponse(profile);
+    },
+  );
+
+  api.get(
+    '/api/v1/children/:childId/history',
+    { schema: { params: childParamsSchema, response: { 200: childHistorySchema } } },
+    async (request) => {
+      const { userId } = requireAuth(request);
+      const input = { userId, childProfileId: request.params.childId };
+      if (!(await findChildProfile(db, input))) throw notFound();
+      const items = await listCompletionsForChild(db, input);
+      return {
+        items: items.map(({ id, title, completedAt }) => ({
+          id,
+          title,
+          completedAt: completedAt.toISOString(),
+        })),
+      };
     },
   );
 

@@ -4,7 +4,7 @@ export const bigButton =
 
 /** The small control bar: pause, sound, stop. */
 export const controlButton =
-  'inline-flex min-h-14 min-w-14 items-center justify-center gap-1.5 rounded-2xl border-2 border-slate-500 bg-white/90 px-2 text-base font-bold whitespace-nowrap max-[360px]:text-sm sm:px-3 text-slate-900 hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-900 disabled:opacity-60';
+  'inline-flex min-h-14 min-w-16 flex-col items-center justify-center rounded-full bg-white/80 px-3 text-sm [&>span]:text-xl font-bold whitespace-nowrap max-[360px]:text-sm sm:px-3 text-slate-900 hover:bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-900 disabled:opacity-60';
 
 /** The words of a step: what the companion says or asks. */
 export const storyText =

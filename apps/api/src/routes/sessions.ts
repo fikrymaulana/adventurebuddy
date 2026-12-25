@@ -4,7 +4,7 @@ import {
   sessionViewSchema,
   startSessionRequestSchema,
 } from '@adventure-buddy/contracts';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../auth/session.ts';
 import { errorBody } from '../errors.ts';
@@ -13,7 +13,7 @@ import type { ZodTypeProvider } from '../zod.ts';
 
 const paramsSchema = z.object({ sessionId: idSchema }).strict();
 /** A content-hashed media file name; anything else is a 400 before any lookup. */
-const mediaParamsSchema = z
+export const mediaParamsSchema = z
   .object({ sessionId: idSchema, file: z.string().regex(/^[0-9a-f]{16,64}\.(?:png|webp|mp3)$/) })
   .strict();
 
@@ -76,28 +76,7 @@ export function sessionRoutes(app: FastifyInstance, { sessions }: { sessions: Se
         request.params.file,
         request.headers.range,
       );
-      void reply
-        .header('cache-control', 'private, no-store')
-        .header('accept-ranges', 'bytes')
-        .header('content-disposition', 'inline');
-      if (result.unsatisfiable) {
-        return reply
-          .code(416)
-          .header('content-range', `bytes */${String(result.size)}`)
-          .send(errorBody('bad_request', 'The requested range is not available.'));
-      }
-      const { media } = result;
-      void reply.header('content-type', media.contentType);
-      if (media.range) {
-        const { start, end } = media.range;
-        void reply
-          .code(206)
-          .header('content-range', `bytes ${String(start)}-${String(end)}/${String(media.size)}`)
-          .header('content-length', String(end - start + 1));
-      } else {
-        void reply.code(200).header('content-length', String(media.size));
-      }
-      return reply.send(media.body);
+      return sendMedia(reply, result);
     },
   );
 
@@ -114,4 +93,32 @@ export function sessionRoutes(app: FastifyInstance, { sessions }: { sessions: Se
       },
     );
   }
+}
+
+export function sendMedia(
+  reply: FastifyReply,
+  result: Awaited<ReturnType<SessionService['media']>>,
+) {
+  void reply
+    .header('cache-control', 'private, no-store')
+    .header('accept-ranges', 'bytes')
+    .header('content-disposition', 'inline');
+  if (result.unsatisfiable) {
+    return reply
+      .code(416)
+      .header('content-range', `bytes */${String(result.size)}`)
+      .send(errorBody('bad_request', 'The requested range is not available.'));
+  }
+  const { media } = result;
+  void reply.header('content-type', media.contentType);
+  if (media.range) {
+    const { start, end } = media.range;
+    void reply
+      .code(206)
+      .header('content-range', `bytes ${String(start)}-${String(end)}/${String(media.size)}`)
+      .header('content-length', String(end - start + 1));
+  } else {
+    void reply.code(200).header('content-length', String(media.size));
+  }
+  return reply.send(media.body);
 }

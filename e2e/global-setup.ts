@@ -5,5 +5,5 @@ import { execFileSync } from 'node:child_process';
  * have an adventure to play. Uses DATABASE_URL from the environment or the repository .env.
  */
 export default function globalSetup(): void {
-  execFileSync('pnpm', ['-s', 'content:publish'], { stdio: 'inherit' });
+  execFileSync('pnpm', ['-s', 'content:publish', 'colour-hunt@1.0.0'], { stdio: 'inherit' });
 }

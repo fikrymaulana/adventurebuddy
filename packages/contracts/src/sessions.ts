@@ -1,3 +1,4 @@
+import { adventureSummarySchema } from './adventures.ts';
 import { z } from 'zod';
 import { idSchema, timestampSchema } from './common.ts';
 import { apiErrorResponseSchema } from './errors.ts';
@@ -51,3 +52,12 @@ export const sessionConflictResponseSchema = apiErrorResponseSchema
   .extend({ current: sessionViewSchema })
   .strict();
 export type SessionConflictResponse = z.infer<typeof sessionConflictResponseSchema>;
+
+/** Guest sessions use a temporary opaque player ID, never a stored child profile. */
+export const guestViewSchema = sessionViewSchema.extend({
+  adventure: adventureSummarySchema.extend({
+    parentPreview: z.string().min(1).max(2000).optional(),
+  }),
+  remindParent: z.boolean(),
+});
+export type GuestView = z.infer<typeof guestViewSchema>;

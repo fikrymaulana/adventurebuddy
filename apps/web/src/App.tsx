@@ -1,7 +1,8 @@
-import type { CurrentUserResponse } from '@adventure-buddy/contracts';
+import type { AgeBand, CurrentUserResponse } from '@adventure-buddy/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { getCurrentUser } from './api/parent.ts';
 import { inParentArea, setParentArea } from './child/area.ts';
+import { GuestMode } from './child/GuestMode.tsx';
 import { ChildMode } from './child/ChildMode.tsx';
 import { rememberChild } from './child/device.ts';
 import { AuthScreen } from './parent/AuthScreen.tsx';
@@ -14,6 +15,7 @@ type Session =
   | { state: 'checking' }
   /** Started without a connection: the cached shell shows this instead of a broken page. */
   | { state: 'offline' }
+  | { state: 'guest'; ageBand?: AgeBand }
   | { state: 'signedOut' }
   | { state: 'signedIn'; user: CurrentUserResponse }
   | { state: 'childMode'; user: CurrentUserResponse };
@@ -32,7 +34,7 @@ export function App() {
             { state: inParentArea() ? 'signedIn' : 'childMode', user: result.data }
           : result.code === 'network_error'
             ? { state: 'offline' }
-            : { state: 'signedOut' },
+            : { state: inParentArea() ? 'signedOut' : 'guest' },
       );
     });
     return () => {
@@ -50,6 +52,16 @@ export function App() {
     setSession({ state: 'signedOut' });
   }, []);
 
+  if (session.state === 'guest')
+    return (
+      <GuestMode
+        ageBand={session.ageBand ?? '4-5'}
+        onParent={() => {
+          setParentArea(true);
+          setSession({ state: 'signedOut' });
+        }}
+      />
+    );
   if (session.state === 'childMode') {
     const { user } = session;
     return (
@@ -82,12 +94,36 @@ export function App() {
           </section>
         )}
         {session.state === 'signedOut' && (
-          <AuthScreen
-            onSignedIn={(user) => {
-              setParentArea(true);
-              setSession({ state: 'signedIn', user });
-            }}
-          />
+          <div className="flex w-full flex-col items-center gap-5">
+            <section className="grid max-w-md gap-3 rounded-3xl bg-white p-5">
+              <h2 className="text-xl font-bold">Play without an account</h2>
+              <p>
+                Choose the age of the child playing with you. Stay together and skip any activity
+                that doesn't suit your space.
+              </p>
+              <div className="flex gap-3">
+                {(['4-5', '6-8'] as const).map((ageBand) => (
+                  <button
+                    key={ageBand}
+                    type="button"
+                    className="min-h-14 flex-1 rounded-full bg-teal-800 px-4 font-bold text-white"
+                    onClick={() => {
+                      setParentArea(false);
+                      setSession({ state: 'guest', ageBand });
+                    }}
+                  >
+                    Ages {ageBand.replace('-', '–')}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <AuthScreen
+              onSignedIn={(user) => {
+                setParentArea(true);
+                setSession({ state: 'signedIn', user });
+              }}
+            />
+          </div>
         )}
         {session.state === 'signedIn' && (
           <Dashboard

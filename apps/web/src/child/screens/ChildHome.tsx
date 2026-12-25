@@ -15,6 +15,7 @@ interface Props {
   onBored: () => void;
   onResume: () => void;
   onExit: () => void;
+  exitLabel?: string;
 }
 
 /** The child's first screen: the companion and one big button. */
@@ -26,6 +27,7 @@ export function ChildHome({
   onBored,
   onResume,
   onExit,
+  exitLabel,
 }: Props) {
   const greeting = canResume ? 'Welcome back! Shall we keep going?' : 'Ready for an adventure?';
   const audio = useStepAudio(
@@ -41,9 +43,13 @@ export function ChildHome({
         : 'happy';
 
   return (
-    <ChildScreen theme="home" step footer={<HoldToExit onExit={onExit} />}>
+    <ChildScreen
+      theme="home"
+      step
+      footer={<HoldToExit onExit={onExit} {...(exitLabel ? { label: exitLabel } : {})} />}
+    >
       <h1 className="ab-title text-5xl leading-tight font-black tracking-tight text-indigo-950 sm:text-6xl">
-        Adventure Buddy
+        <span>Adventure</span> <span>Buddy</span>
       </h1>
       {busy ? (
         <p role="status" className="text-2xl font-bold text-indigo-950">
@@ -59,7 +65,7 @@ export function ChildHome({
           {problem}
         </p>
       ) : (
-        <p className="text-2xl font-bold text-indigo-950">{greeting}</p>
+        <p className="text-xl font-bold text-sky-950">{greeting}</p>
       )}
 
       {audio.available ? (
@@ -86,6 +92,14 @@ export function ChildHome({
         </>
       ) : (
         <ChildButton pinned className="py-6 text-4xl" busy={busy} disabled={busy} onClick={onBored}>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="mr-3 inline-block size-7 align-[-.06em]"
+            fill="currentColor"
+          >
+            <path d="M4 4Q4 1 7 2L21 10Q24 12 21 14L7 22Q4 23 4 20Z" />
+          </svg>
           I&apos;m Bored!
         </ChildButton>
       )}

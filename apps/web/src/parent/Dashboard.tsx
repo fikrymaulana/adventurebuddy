@@ -7,7 +7,14 @@ import {
   type CurrentUserResponse,
 } from '@adventure-buddy/contracts';
 import { useEffect, useId, useState, type SubmitEvent } from 'react';
-import { createChild, deleteChild, listChildren, logout } from '../api/parent.ts';
+import {
+  getHistory,
+  savePreferences,
+  createChild,
+  deleteChild,
+  listChildren,
+  logout,
+} from '../api/parent.ts';
 import { forgetDevice } from '../child/device.ts';
 
 const AGE_BAND_LABELS: Record<AgeBand, string> = { '4-5': 'Ages 4–5', '6-8': 'Ages 6–8' };
@@ -184,6 +191,7 @@ function ProfileRow({
           </button>
         )}
       </div>
+      <ProfileDetails profile={profile} />
       {error && (
         <p role="alert" className="text-rose-900">
           {error}
@@ -276,5 +284,89 @@ function AddProfileForm({ onAdded }: { onAdded: (profile: ChildProfileResponse) 
         Add child
       </button>
     </form>
+  );
+}
+
+function ProfileDetails({ profile }: { profile: ChildProfileResponse }) {
+  const [open, setOpen] = useState(false);
+  const [history, setHistory] = useState<{ id: string; title: string; completedAt: string }[]>();
+  const [prefs, setPrefs] = useState(profile.preferences);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void getHistory(profile.id).then((result) => {
+      if (!active) return;
+      if (result.ok) setHistory(result.data.items);
+      else setMessage(result.message);
+    });
+    return () => {
+      active = false;
+    };
+  }, [profile.id, open]);
+  async function save() {
+    setSaving(true);
+    const result = await savePreferences(profile.id, prefs);
+    setSaving(false);
+    setMessage(result.ok ? 'Settings saved.' : result.message);
+  }
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        className="min-h-12 font-bold text-teal-800 underline"
+        onClick={() => {
+          setOpen(!open);
+          setMessage('');
+        }}
+      >
+        History and settings
+      </button>
+      {open && (
+        <div className="grid gap-3">
+          <h3 className="font-bold">Completed adventures</h3>
+          {history?.length === 0 && <p>No completed adventures yet.</p>}
+          {history === undefined && !message && <p>Loading…</p>}
+          {history?.map((item) => (
+            <p key={item.id}>
+              {item.title} · {new Date(item.completedAt).toLocaleDateString()}
+            </p>
+          ))}
+          <label>
+            <input
+              type="checkbox"
+              checked={prefs.voiceEnabled !== false}
+              onChange={(e) => {
+                setPrefs({ ...prefs, voiceEnabled: e.target.checked });
+                setMessage('');
+              }}
+            />{' '}
+            Play narration automatically
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={prefs.reducedMotion === true}
+              onChange={(e) => {
+                setPrefs({ ...prefs, reducedMotion: e.target.checked });
+                setMessage('');
+              }}
+            />{' '}
+            Reduce motion
+          </label>
+          <button
+            type="button"
+            className={quietButton}
+            disabled={saving}
+            onClick={() => void save()}
+          >
+            Save settings
+          </button>
+          <p role="status">{message}</p>
+        </div>
+      )}
+    </div>
   );
 }
