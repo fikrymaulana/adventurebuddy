@@ -1,0 +1,11 @@
+/**
+ * Narration authoring tools (ADR 0010). Used only by operator scripts in the content pipeline:
+ * the API, the adventure engine and the web app must never import this package.
+ */
+export * from './config.ts';
+export * from './engine.ts';
+export * from './extract.ts';
+export { createFakeEngine, mp3Passthrough } from './fake-engine.ts';
+export * from './generate.ts';
+export * from './lock.ts';
+export * from './pack-writer.ts';

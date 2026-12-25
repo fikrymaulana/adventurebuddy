@@ -1,0 +1,140 @@
+import type { Pack } from '@adventure-buddy/adventure-engine';
+import { hasMediaSignature } from '@adventure-buddy/adventure-engine';
+import { sha256Hex } from './canonical.ts';
+import { resolveVoice, type NarrationConfig } from './config.ts';
+import type { EngineInfo, PostProcessor, SpeechEngine } from './engine.ts';
+import { extractLines, type NarrationLocale } from './extract.ts';
+import { emptyLock, lineInputHash, type LockEntry, type NarrationLock } from './lock.ts';
+import { applyNarration, type Recording } from './pack-writer.ts';
+
+/** The pack format's per-file cap (ADR 0006). */
+const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
+
+export interface GenerateOptions {
+  pack: Pack;
+  locale: NarrationLocale;
+  config: NarrationConfig;
+  /** Adapters by the id narration config uses. */
+  engines: Readonly<Record<string, SpeechEngine>>;
+  postProcessor: PostProcessor;
+  lock?: NarrationLock;
+  /** Whether a recording is already stored beside the pack, so its line can be reused. */
+  hasMedia: (sha256: string) => Promise<boolean>;
+  signal?: AbortSignal;
+  now?: () => Date;
+}
+
+export interface GenerateResult {
+  pack: Pack;
+  lock: NarrationLock;
+  /** New recordings to store, by sha256. */
+  media: Map<string, Uint8Array>;
+  generated: string[];
+  reused: string[];
+}
+
+/**
+ * Narrates every line of a pack (ADR 0010 §3). Unchanged lines are reused; a changed text,
+ * voice, engine version or post-processor makes a new recording that needs review again. Writes
+ * nothing: the caller stores the result, so a failed run changes no files.
+ */
+export async function generateNarration(options: GenerateOptions): Promise<GenerateResult> {
+  const { pack, locale, config, postProcessor, signal } = options;
+  const now = options.now ?? (() => new Date());
+  const previous = options.lock ?? emptyLock(pack.contentKey);
+  if (previous.contentKey !== pack.contentKey) {
+    throw new Error(`the lock file is for "${previous.contentKey}", not "${pack.contentKey}"`);
+  }
+
+  const infos = new Map<string, EngineInfo>();
+  const describe = async (id: string, engine: SpeechEngine) => {
+    let info = infos.get(id);
+    if (!info) {
+      info = await engine.describe();
+      if (info.id !== id) throw new Error(`engine "${id}" describes itself as "${info.id}"`);
+      infos.set(id, info);
+    }
+    return info;
+  };
+
+  const entries: Record<string, LockEntry> = {};
+  const recordings = new Map<string, Recording>();
+  const media = new Map<string, Uint8Array>();
+  const generated: string[] = [];
+  const reused: string[] = [];
+
+  for (const line of extractLines(pack, locale)) {
+    signal?.throwIfAborted();
+    const where = `node "${line.nodeKey}"`;
+    const voice = resolveVoice(config, line.character, locale);
+    const engine = options.engines[voice.engine];
+    if (!engine) throw new Error(`${where}: no engine "${voice.engine}" is available`);
+    const info = await describe(voice.engine, engine);
+    const settings = engine.parseSettings(voice.settings);
+
+    const prior = previous.entries[line.nodeKey];
+    // A rejected line gets another take; otherwise keep the seed, so output stays repeatable.
+    const seed = prior ? prior.seed + (prior.review.state === 'rejected' ? 1 : 0) : 0;
+    const engineRef = { id: info.id, version: info.version };
+    const inputHash = lineInputHash({
+      text: line.text,
+      locale,
+      engine: engineRef,
+      settings,
+      postProcess: postProcessor.version,
+      seed,
+    });
+
+    if (
+      prior?.inputHash === inputHash &&
+      prior.review.state !== 'rejected' &&
+      (media.has(prior.output.sha256) || (await options.hasMedia(prior.output.sha256)))
+    ) {
+      entries[line.nodeKey] = prior;
+      recordings.set(line.nodeKey, prior.output);
+      reused.push(line.nodeKey);
+      continue;
+    }
+
+    let audio: Uint8Array;
+    try {
+      const result = await engine.synthesize(
+        { text: line.text, locale, voice: settings, seed },
+        signal,
+      );
+      audio = await postProcessor.toMp3(result, signal);
+    } catch (error) {
+      throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, {
+        cause: error,
+      });
+    }
+    if (audio.length === 0 || audio.length > MAX_MEDIA_BYTES || !hasMediaSignature('mp3', audio)) {
+      throw new Error(`${where}: the recording is not a usable mp3 of at most 5 MB`);
+    }
+
+    const output = { sha256: sha256Hex(audio), bytes: audio.length };
+    media.set(output.sha256, audio);
+    recordings.set(line.nodeKey, output);
+    entries[line.nodeKey] = {
+      inputHash,
+      text: line.text,
+      locale,
+      profile: voice.profile,
+      engine: engineRef,
+      postProcess: postProcessor.version,
+      seed,
+      ...(voice.licence === undefined ? {} : { licence: voice.licence }),
+      output,
+      review: { state: 'generated', at: now().toISOString() },
+    };
+    generated.push(line.nodeKey);
+  }
+
+  return {
+    pack: applyNarration(pack, recordings),
+    lock: { schemaVersion: 1, contentKey: pack.contentKey, entries },
+    media,
+    generated,
+    reused,
+  };
+}

@@ -34,6 +34,29 @@ export default defineConfig([
     },
   },
   {
+    // Narration is an authoring tool (ADR 0010): runtime code must never depend on it.
+    files: [
+      'apps/**',
+      'packages/adventure-engine/**',
+      'packages/contracts/**',
+      'packages/content-provider/**',
+      'packages/database/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@adventure-buddy/narration', '@adventure-buddy/narration/*'],
+              message: 'Narration is authoring-only tooling (ADR 0010).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },

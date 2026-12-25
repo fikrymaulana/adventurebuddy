@@ -368,6 +368,22 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
 
+  packages/narration:
+    dependencies:
+      '@adventure-buddy/adventure-engine':
+        specifier: workspace:*
+        version: link:../adventure-engine
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@adventure-buddy/config':
+        specifier: workspace:*
+        version: link:../config
+      '@adventure-buddy/content-provider':
+        specifier: workspace:*
+        version: link:../content-provider
+
   scripts:
     devDependencies:
       '@adventure-buddy/config':
