@@ -16,6 +16,14 @@ instructions, pause, skip a task or stop at any time.
 No account is needed. Grown-ups can hold the button at the bottom of the home screen to
 choose an age group or sign in to save progress and adjust narration and motion settings.
 
+## History
+
+Adventure Buddy started as a small project for the Kanz AI hackathon. You can find the
+original entry on the [Kanz AI portfolio page](https://ka.nz/ai/fikrymaulana). The
+hackathon was a chance to try out an idea: helping children trade some screen time for
+exploring the world around them. Version 2.0 is a rebuild from scratch that grew from what
+that first version taught. It still has a lot to learn.
+
 ## Run it locally
 
 Install [Git](https://git-scm.com/downloads) and start [Docker Desktop](https://www.docker.com/products/docker-desktop/)
@@ -61,14 +69,6 @@ Open **[Adventure Buddy at 127.0.0.1:5173](http://127.0.0.1:5173/)**.
 Keep the terminal open while you play. Next time, run `pnpm db:up` followed by `pnpm dev`.
 
 To stop the app, press **Ctrl+C** and run `pnpm db:down`.
-
-## History
-
-Adventure Buddy started as a small project for the Kanz AI hackathon. You can find the
-original entry on the [Kanz AI portfolio page](https://ka.nz/ai/fikrymaulana). The
-hackathon was a chance to try out an idea: helping children trade some screen time for
-exploring the world around them. Version 2.0 is a rebuild from scratch that grew from what
-that first version taught. It still has a lot to learn.
 
 ## Licence
 
