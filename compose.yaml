@@ -1,0 +1,66 @@
+# Local demo only. No host .env, private content or external database is required.
+name: adventure-buddy-demo
+services:
+  postgres:
+    image: docker.io/library/postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: adventure_buddy
+      POSTGRES_PASSWORD: local_demo_only
+      POSTGRES_DB: adventure_buddy
+    volumes:
+      - demo-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'adventure_buddy', '-d', 'adventure_buddy']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/home/Dockerfile
+      target: api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      API_HOST: 0.0.0.0
+      DATABASE_URL: postgres://adventure_buddy:local_demo_only@postgres:5432/adventure_buddy
+      WEB_ORIGIN: http://localhost:8080,http://127.0.0.1:8080
+      CONTENT_ROOT: /content
+    volumes:
+      - ./examples/demo-content:/content:ro
+    command:
+      - sh
+      - -ec
+      - |
+        node node_modules/@adventure-buddy/database/dist/migrate-cli.js
+        node dist/content/publish-cli.js colour-hunt@1.0.0
+        exec node dist/server.js
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r => process.exit(r.ok ? 0 : 1))",
+        ]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/home/Dockerfile
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8080:8080'
+
+volumes:
+  demo-data:
