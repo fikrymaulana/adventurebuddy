@@ -1,6 +1,5 @@
 import { readPackDirectory } from '@adventure-buddy/content-provider';
-import { access, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { narrationConfigSchema } from '../config.ts';
 import type { PostProcessor, RecordingInspector, SpeechEngine } from '../engine.ts';
 import type { NarrationLocale } from '../extract.ts';
@@ -14,6 +13,7 @@ import {
   writeNarratedPack,
   type JsonFormatter,
 } from '../pack-writer.ts';
+import { defaultConfigPath, defaultLockPath, exists, readJson } from './files.ts';
 
 export interface GenerateCommand {
   packDirectory: string;
@@ -38,33 +38,12 @@ export interface GenerateSummary {
   flagged: string[];
 }
 
-async function readJson(path: string, what: string): Promise<unknown> {
-  let text: string;
-  try {
-    text = await readFile(path, 'utf8');
-  } catch (error) {
-    throw new Error(`cannot read the ${what} at ${path}`, { cause: error });
-  }
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new Error(`the ${what} at ${path} is not valid JSON`, { cause: error });
-  }
-}
-
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
-
 /** `narration:generate`: narrates one pack and writes its media, pack.json and lock file. */
 export async function runGenerate(command: GenerateCommand): Promise<GenerateSummary> {
   const { packDirectory, log } = command;
   const { pack } = await readPackDirectory(packDirectory);
-  const parent = dirname(packDirectory);
-  const configPath = command.configPath ?? join(parent, 'narration.config.json');
-  const lockPath = command.lockPath ?? join(parent, `${pack.contentKey}.narration.lock.json`);
+  const configPath = command.configPath ?? defaultConfigPath(packDirectory);
+  const lockPath = command.lockPath ?? defaultLockPath(packDirectory, pack.contentKey);
 
   const config = narrationConfigSchema.parse(await readJson(configPath, 'narration config'));
   const lock: NarrationLock | undefined = (await exists(lockPath))

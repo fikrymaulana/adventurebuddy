@@ -24,6 +24,8 @@
     "content:publish": "pnpm --filter @adventure-buddy/api content:publish",
     "content:withdraw": "pnpm --filter @adventure-buddy/api content:withdraw",
     "narration:generate": "node --conditions=@adventure-buddy/source packages/narration/src/cli/generate.ts",
+    "narration:review": "node --conditions=@adventure-buddy/source packages/narration/src/cli/review.ts",
+    "narration:verify": "node --conditions=@adventure-buddy/source packages/narration/src/cli/verify.ts",
     "db:generate": "pnpm --filter @adventure-buddy/database db:generate",
     "db:migrate": "pnpm --filter @adventure-buddy/database db:migrate",
     "db:up": "node scripts/src/compose.ts up -d --wait",

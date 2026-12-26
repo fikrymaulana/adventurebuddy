@@ -193,9 +193,13 @@ then publishing without a person for each line.
 - `narration:review` opens a local page that lists each line with its text, its audio and its
   check results. It offers approve, reject and regenerate (with a new seed), and the queue
   shows pending spot checks first.
-- `content:validate --require-approved-narration` fails when any node's audio is missing from
-  the lock file, or is neither `approved` nor `auto-approved` under a track that is trusted at
-  validation time.
+- `narration:verify` fails when any node's audio is missing from the lock file, or is neither
+  `approved` nor `auto-approved` under a track that is trusted at validation time. It also
+  validates the pack fully, as `content:validate` does. It is its own command, not a
+  `content:validate` flag, because the content provider must not depend on authoring tools
+  (amended 2026-12-26, while building step 3).
+- Approving is possible only after the line has been played to the end, and only for the exact
+  recording that was played: a page left open over an older take cannot approve a new one.
 
 ### 5. Choosing an engine is a measured step
 
@@ -269,7 +273,7 @@ Starting candidates, based on audio.cpp's own tables and not yet listened to:
    from importing it.
 2. The ffmpeg post-processor, the automatic checks (without ASR) and the `narration:generate`
    CLI.
-3. `narration:review` and `--require-approved-narration`, in `supervised` mode only.
+3. `narration:review` and `narration:verify`, in `supervised` mode only.
 4. The `elevenlabs` adapter, so new packs can use the version 1 voice straight away.
 5. The `audiocpp-cli` adapter with its settings schema, plus a manual smoke script (not run in
    CI). Then `narration:compare` and a listening session against the ElevenLabs voice.

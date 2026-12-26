@@ -9,3 +9,4 @@ export { createFakeEngine, mp3Passthrough } from './fake-engine.ts';
 export * from './generate.ts';
 export * from './lock.ts';
 export * from './pack-writer.ts';
+export * from './review.ts';

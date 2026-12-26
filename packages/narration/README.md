@@ -33,6 +33,31 @@ needs a person to approve it before publishing.
 
 The lock file stays beside the pack, never inside it, so it is not uploaded with a version.
 
+## Review and approve
+
+```bash
+pnpm narration:review <pack-directory>
+```
+
+Opens a local page (printed in the terminal, on 127.0.0.1 only) that lists each line with its
+text, recording and check results, lines that need attention first.
+
+- **Approve** unlocks once the recording has been played to the end.
+- **Reject** marks the line; the next `narration:generate` makes a new take with a new seed.
+- **New take** rejects and regenerates at once. It appears when a narration config is found.
+
+Decisions are written to the lock file straight away.
+
+## Check a pack is ready to publish
+
+```bash
+pnpm narration:verify <directory ...>
+```
+
+Validates each pack and fails unless every narrated node carries the exact recording a person
+approved. Auto-approved lines are refused until trust mode exists (ADR 0010 §4). Run it before
+publishing a narrated pack.
+
 ## Config
 
 ```json
