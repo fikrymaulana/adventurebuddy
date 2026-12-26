@@ -1,4 +1,5 @@
 import { createAudioCppEngine } from './audiocpp-engine.ts';
+import { createAudioCppHttpEngine } from './audiocpp-http-engine.ts';
 import type { SpeechEngine } from './engine.ts';
 import { createElevenLabsEngine } from './elevenlabs-engine.ts';
 import { createFakeEngine } from './fake-engine.ts';
@@ -18,6 +19,10 @@ export function createEngines(env: NodeJS.ProcessEnv = process.env): Record<stri
       voicesRoot: env.AUDIOCPP_VOICES_ROOT,
       backend: env.AUDIOCPP_BACKEND,
       ...(threads === undefined ? {} : { threads }),
+    }),
+    'audiocpp-http': createAudioCppHttpEngine({
+      baseUrl: env.AUDIOCPP_SERVER_URL,
+      ...(env.AUDIOCPP_SERVER_VOICES ? { voicesMount: env.AUDIOCPP_SERVER_VOICES } : {}),
     }),
     elevenlabs: createElevenLabsEngine({
       apiKey: env.ELEVENLABS_API_KEY,

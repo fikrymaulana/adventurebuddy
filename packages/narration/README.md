@@ -93,11 +93,12 @@ it touches.
 
 ## Engines
 
-| Id             | Use                                                                               |
-| -------------- | --------------------------------------------------------------------------------- |
-| `fake`         | Tests and trying the pipeline: a tone (`format: wav`) or silence (`format: mp3`). |
-| `elevenlabs`   | The hosted ElevenLabs API, for the version 1 voice.                               |
-| `audiocpp-cli` | [audio.cpp](https://github.com/0xShug0/audio.cpp)'s `audiocpp_cli`, run locally.  |
+| Id              | Use                                                                               |
+| --------------- | --------------------------------------------------------------------------------- |
+| `fake`          | Tests and trying the pipeline: a tone (`format: wav`) or silence (`format: mp3`). |
+| `elevenlabs`    | The hosted ElevenLabs API, for the version 1 voice.                               |
+| `audiocpp-cli`  | [audio.cpp](https://github.com/0xShug0/audio.cpp)'s `audiocpp_cli`, run locally.  |
+| `audiocpp-http` | An `audiocpp_server` on another machine, reached through an SSH tunnel.           |
 
 ### `elevenlabs`
 
@@ -172,6 +173,84 @@ models first (see its README), then set:
   model files at the same path, bump `modelRevision`.
 - Models and clips must stay inside their roots; links that lead out are refused.
 - Each line may take up to 5 minutes, as the first one also loads the model.
+
+### `audiocpp-http`
+
+Calls an `audiocpp_server` that keeps the model loaded, for example on a home server without a
+GPU. The server has no authentication, so it listens only on its own loopback and this machine
+reaches it through an SSH tunnel. Plain http is accepted only on `127.0.0.1` or `localhost`;
+anything else must be https.
+
+```bash
+ssh -N -L 127.0.0.1:8089:127.0.0.1:8080 <user>@<server>   # in its own terminal
+AUDIOCPP_SERVER_URL=http://127.0.0.1:8089 pnpm narration:generate <pack-directory>
+```
+
+| Variable                 | Meaning                                                   |
+| ------------------------ | --------------------------------------------------------- |
+| `AUDIOCPP_SERVER_URL`    | Scheme, host and port only, e.g. `http://127.0.0.1:8089`  |
+| `AUDIOCPP_SERVER_VOICES` | Where the server sees its clips folder. Default `/voices` |
+
+```json
+{
+  "engine": "audiocpp-http",
+  "settings": { "model": "pocket-en", "voice": "alba" },
+  "licence": "CC-BY-4.0"
+}
+```
+
+```json
+{
+  "engine": "audiocpp-http",
+  "settings": {
+    "model": "pocket-en",
+    "voiceRef": "guide-v1.wav",
+    "voiceRefSha256": "<sha256sum of the clip on the server>"
+  },
+  "licence": "CC-BY-4.0"
+}
+```
+
+- `model` is the server's model id (`--model-id`), listed by `GET /v1/models`. Built-in voices
+  are listed by `GET /v1/audio/voices?model=<id>`.
+- Set exactly one of `voice` or `voiceRef`. A `voiceRef` is relative to the server's clips
+  folder and needs `voiceRefSha256`: the adapter cannot read the clip, so a replaced clip is
+  noticed only through this hash. Change it, and every line is made again.
+- The engine version comes from the server's `/health` (release, commit and backend), so
+  upgrading the server makes every line again. After changing the model behind the same id,
+  bump `modelRevision`.
+- A busy server (503) and network failures are retried 3 times; a refused request is not.
+- Same text, voice and seed give the same audio, so a rejected line's new seed gives a new take.
+
+Running the server with Podman, as a user service that starts on boot:
+
+```ini
+# ~/.config/containers/systemd/audiocpp.container
+[Container]
+ContainerName=audiocpp
+# Pin the image by digest in practice.
+Image=ghcr.io/0xshug0/audio.cpp:0.9.9-full-cpu
+PublishPort=127.0.0.1:8080:8080
+Volume=%h/audio-cpp/models:/models:ro,Z
+Volume=%h/audio-cpp/voices:/voices:ro,Z
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+Exec=server --host 0.0.0.0 --port 8080 --backend cpu --threads 4 --no-ui \
+  --model /models/PocketTTS-GGUF/english/pocket-tts-english-q8_0.gguf \
+  --family pocket_tts --model-id pocket-en --task tts
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+
+`--host 0.0.0.0` is inside the container only; `PublishPort` keeps it on the server's
+loopback. Models come from `huggingface.co/audio-cpp/audio.cpp-gguf` (Pocket TTS English:
+the q8_0 GGUF plus its `embeddings/` folder, about 290 MB). Kokoro needs the `-espeak` image
+variant, which includes GPL-3.0 eSpeak NG.
 
 ## Compare voices blind
 

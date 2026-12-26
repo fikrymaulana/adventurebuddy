@@ -78,12 +78,12 @@ interface SynthesisResult {
 Each adapter is a single file. Each one validates its own settings with Zod and is covered by
 contract tests that every adapter must pass.
 
-| Adapter         | How it works                                                                                        | When                                             |
-| --------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `fake`          | Generates a short deterministic tone                                                                | Tests and CI; needs no binary or network         |
-| `audiocpp-cli`  | Runs `audiocpp_cli` with `execFile` and an argument array (never a shell), in a temporary directory | First real engine                                |
-| `audiocpp-http` | Calls a local `audiocpp_server`, which keeps the model loaded between lines                         | Later, if spawning per line is too slow          |
-| `elevenlabs`    | Calls the hosted API with the version 1 voice, using a key taken from the environment               | Reference voice for consistency (owner approved) |
+| Adapter         | How it works                                                                                           | When                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `fake`          | Generates a short deterministic tone                                                                   | Tests and CI; needs no binary or network         |
+| `audiocpp-cli`  | Runs `audiocpp_cli` with `execFile` and an argument array (never a shell), in a temporary directory    | First real engine                                |
+| `audiocpp-http` | Calls an `audiocpp_server`, which keeps the model loaded between lines, over loopback or an SSH tunnel | Built: the owner's home server, CPU only         |
+| `elevenlabs`    | Calls the hosted API with the version 1 voice, using a key taken from the environment                  | Reference voice for consistency (owner approved) |
 
 - The binary path, model root and backend come from environment variables, never from packs.
 - Adding a new engine means adding one adapter file and its settings schema. Nothing else
@@ -279,7 +279,9 @@ Starting candidates, based on audio.cpp's own tables and not yet listened to:
    CI). Then `narration:compare` and a listening session against the ElevenLabs voice.
 6. Trust mode: track fingerprints, `narration:trust`, spot-check sampling and automatic
    demotion.
-7. Optional: the ASR round-trip check and the `audiocpp-http` adapter.
+7. The `audiocpp-http` adapter (built, 2026-12-26: the owner runs `audiocpp_server` on a home
+   server, bound to its loopback and reached through an SSH tunnel, because the server has no
+   authentication). Optional: the ASR round-trip check.
 
 ## Owner decisions (2026-12-26)
 

@@ -17,3 +17,8 @@ export * from './generate.ts';
 export * from './lock.ts';
 export * from './pack-writer.ts';
 export * from './review.ts';
+export {
+  createAudioCppHttpEngine,
+  type AudioCppHttpOptions,
+  type AudioCppHttpSettings,
+} from './audiocpp-http-engine.ts';
