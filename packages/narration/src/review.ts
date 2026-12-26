@@ -21,6 +21,8 @@ export type LineStatus =
 export interface ReviewLine {
   nodeKey: string;
   text: string;
+  /** What the engine was given, when the lexicon changed the text. */
+  spoken?: string;
   status: LineStatus;
   /** The recording to listen to: the pack's, or for a rejected line the rejected take. */
   sha256?: string;
@@ -48,6 +50,7 @@ export function reviewLines(pack: Pack, lock: NarrationLock, locale: NarrationLo
     const recording = entry
       ? {
           sha256: entry.output.sha256,
+          ...(entry.spoken === undefined ? {} : { spoken: entry.spoken }),
           ...(entry.checks ? { durationSeconds: entry.checks.durationSeconds } : {}),
           ...(entry.review.at === undefined ? {} : { reviewedAt: entry.review.at }),
         }

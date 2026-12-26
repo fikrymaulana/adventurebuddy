@@ -122,6 +122,7 @@ function render(state) {
       heading.append(element('span', 'meta', line.durationSeconds.toFixed(1) + ' s'));
     }
     article.append(heading, element('p', 'text', line.text));
+    if (line.spoken) article.append(element('p', 'meta', 'Spoken as: ' + line.spoken));
     if (line.issues.length > 0) {
       const list = element('ul', 'issues');
       for (const issue of line.issues) list.append(element('li', '', issue));

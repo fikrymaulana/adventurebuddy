@@ -1,6 +1,7 @@
 import { keySchema } from '@adventure-buddy/adventure-engine';
 import { z } from 'zod';
 import type { NarrationLocale } from './extract.ts';
+import { lexiconSchema } from './lexicon.ts';
 
 const LOCALES = ['en'] as const satisfies readonly NarrationLocale[];
 
@@ -16,6 +17,8 @@ const voiceSchema = z
     settings: z.record(z.string(), z.unknown()).default({}),
     /** The model's licence, recorded with every line it produces (ADR 0010 §6). */
     licence: z.string().min(1).max(100).optional(),
+    /** Pronunciations for this voice only; they win over the shared lexicon. */
+    lexicon: lexiconSchema.optional(),
   })
   .strict();
 
@@ -30,6 +33,8 @@ export const narrationConfigSchema = z
     defaultProfile: keySchema,
     profiles: z.record(keySchema, z.partialRecord(z.enum(LOCALES), voiceSchema)),
     characters: z.record(keySchema, keySchema).default({}),
+    /** Shared pronunciations per locale, for every voice. */
+    lexicon: z.partialRecord(z.enum(LOCALES), lexiconSchema).default({}),
   })
   .strict()
   .superRefine((config, context) => {

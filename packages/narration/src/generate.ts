@@ -4,6 +4,7 @@ import { sha256Hex } from './canonical.ts';
 import { resolveVoice, type NarrationConfig } from './config.ts';
 import type { EngineInfo, PostProcessor, RecordingInspector, SpeechEngine } from './engine.ts';
 import { extractLines, type NarrationLocale } from './extract.ts';
+import { applyLexicon } from './lexicon.ts';
 import { emptyLock, lineInputHash, type LockEntry, type NarrationLock } from './lock.ts';
 import { applyNarration, type Recording } from './pack-writer.ts';
 
@@ -76,13 +77,15 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     if (!engine) throw new Error(`${where}: no engine "${voice.engine}" is available`);
     const info = await describe(voice.engine, engine);
     const settings = engine.parseSettings(voice.settings);
+    const spoken = applyLexicon(line.text, config.lexicon[locale], voice.lexicon);
 
     const prior = previous.entries[line.nodeKey];
     // A rejected line gets another take; otherwise keep the seed, so output stays repeatable.
     const seed = prior ? prior.seed + (prior.review.state === 'rejected' ? 1 : 0) : 0;
     const engineRef = { id: info.id, version: info.version };
     const inputHash = lineInputHash({
-      text: line.text,
+      // What the engine hears: a lexicon change regenerates exactly the lines it touches.
+      text: spoken,
       locale,
       engine: engineRef,
       settings,
@@ -104,7 +107,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     let audio: Uint8Array;
     try {
       const result = await engine.synthesize(
-        { text: line.text, locale, voice: settings, seed },
+        { text: spoken, locale, voice: settings, seed },
         signal,
       );
       audio = await postProcessor.toMp3(result, signal);
@@ -118,7 +121,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     }
 
     const checks = options.inspector
-      ? await options.inspector.inspect(audio, line.text, signal)
+      ? await options.inspector.inspect(audio, spoken, signal)
       : undefined;
     if (checks && checks.issues.length > 0) flagged.push(line.nodeKey);
     const output = { sha256: sha256Hex(audio), bytes: audio.length };
@@ -127,6 +130,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     entries[line.nodeKey] = {
       inputHash,
       text: line.text,
+      ...(spoken === line.text ? {} : { spoken }),
       locale,
       profile: voice.profile,
       engine: engineRef,

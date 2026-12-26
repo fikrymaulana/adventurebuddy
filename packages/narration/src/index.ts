@@ -5,7 +5,9 @@
 export * from './config.ts';
 export * from './engine.ts';
 export * from './extract.ts';
+export { createElevenLabsEngine, type ElevenLabsOptions } from './elevenlabs-engine.ts';
 export { createFakeEngine, mp3Passthrough } from './fake-engine.ts';
+export * from './lexicon.ts';
 export * from './generate.ts';
 export * from './lock.ts';
 export * from './pack-writer.ts';

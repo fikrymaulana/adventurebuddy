@@ -13,6 +13,8 @@ const entrySchema = z
     /** Hash of everything that shapes the audio; a change means the line is generated again. */
     inputHash: sha256Schema,
     text: z.string().min(1).max(2000),
+    /** What the engine was given, when the lexicon changed the text. */
+    spoken: z.string().min(1).max(4000).optional(),
     locale: z.string().min(2).max(35),
     profile: keySchema,
     engine: z.object({ id: z.string().min(1), version: z.string().min(1) }).strict(),

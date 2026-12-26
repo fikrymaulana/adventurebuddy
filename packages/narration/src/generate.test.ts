@@ -92,6 +92,19 @@ describe('generateNarration', () => {
     });
   });
 
+  it('speaks lexicon words as written, and regenerates only the lines a lexicon change touches', async () => {
+    const first = await run();
+    const config = fakeConfig({ lexicon: { en: [{ word: 'explorer', say: 'ex-plor-er' }] } });
+    const second = await rerun(first, { config });
+    expect(second.generated).toContain('welcome');
+    expect(second.reused.length).toBeGreaterThan(0);
+    expect(second.lock.entries.welcome).toMatchObject({
+      text: expect.stringContaining('Hello, explorer!') as string,
+      spoken: expect.stringContaining('Hello, ex-plor-er!') as string,
+    });
+    for (const key of second.reused) expect(second.lock.entries[key]?.spoken).toBeUndefined();
+  });
+
   it('gives a rejected line another take with a new seed', async () => {
     const first = await run();
     const second = await rerun(first, { lock: withReview(first.lock, 'finish', 'rejected') });
