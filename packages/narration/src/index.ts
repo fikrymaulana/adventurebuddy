@@ -5,6 +5,11 @@
 export * from './config.ts';
 export * from './engine.ts';
 export * from './extract.ts';
+export {
+  AUDIOCPP_FAMILIES,
+  createAudioCppEngine,
+  type AudioCppOptions,
+} from './audiocpp-engine.ts';
 export { createElevenLabsEngine, type ElevenLabsOptions } from './elevenlabs-engine.ts';
 export { createFakeEngine, mp3Passthrough } from './fake-engine.ts';
 export * from './lexicon.ts';
