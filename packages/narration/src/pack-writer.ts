@@ -50,6 +50,7 @@ export async function writeNarratedPack(
   directory: string,
   pack: Pack,
   media: ReadonlyMap<string, Uint8Array>,
+  options: { format?: JsonFormatter } = {},
 ): Promise<void> {
   await mkdir(join(directory, 'media'), { recursive: true });
   for (const [sha256, bytes] of media) {
@@ -65,7 +66,16 @@ export async function writeNarratedPack(
     }
   }
   const target = join(directory, 'pack.json');
-  const temporary = `${target}.${String(process.pid)}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(pack, null, 2)}\n`);
-  await rename(temporary, target);
+  const json = `${JSON.stringify(pack, null, 2)}\n`;
+  await writeFileAtomic(target, options.format ? await options.format(json, target) : json);
+}
+
+/** Formats JSON text for a file, for example with the repository's Prettier settings. */
+export type JsonFormatter = (json: string, path: string) => Promise<string>;
+
+/** Writes a sibling temporary file, then renames it over the target. */
+export async function writeFileAtomic(path: string, content: string): Promise<void> {
+  const temporary = `${path}.${String(process.pid)}.tmp`;
+  await writeFile(temporary, content);
+  await rename(temporary, path);
 }

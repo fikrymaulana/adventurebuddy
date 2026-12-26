@@ -47,3 +47,14 @@ export interface PostProcessor {
   readonly version: string;
   toMp3(result: SynthesisResult, signal?: AbortSignal): Promise<Uint8Array>;
 }
+
+export interface RecordingChecks {
+  durationSeconds: number;
+  /** Empty when the recording passed every automatic check. */
+  issues: string[];
+}
+
+/** Runs the automatic checks on a finished mp3 (ADR 0010 §4). */
+export interface RecordingInspector {
+  inspect(mp3: Uint8Array, text: string, signal?: AbortSignal): Promise<RecordingChecks>;
+}

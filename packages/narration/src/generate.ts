@@ -2,7 +2,7 @@ import type { Pack } from '@adventure-buddy/adventure-engine';
 import { hasMediaSignature } from '@adventure-buddy/adventure-engine';
 import { sha256Hex } from './canonical.ts';
 import { resolveVoice, type NarrationConfig } from './config.ts';
-import type { EngineInfo, PostProcessor, SpeechEngine } from './engine.ts';
+import type { EngineInfo, PostProcessor, RecordingInspector, SpeechEngine } from './engine.ts';
 import { extractLines, type NarrationLocale } from './extract.ts';
 import { emptyLock, lineInputHash, type LockEntry, type NarrationLock } from './lock.ts';
 import { applyNarration, type Recording } from './pack-writer.ts';
@@ -17,6 +17,8 @@ export interface GenerateOptions {
   /** Adapters by the id narration config uses. */
   engines: Readonly<Record<string, SpeechEngine>>;
   postProcessor: PostProcessor;
+  /** Automatic checks for each new recording. Without one, no checks are recorded. */
+  inspector?: RecordingInspector;
   lock?: NarrationLock;
   /** Whether a recording is already stored beside the pack, so its line can be reused. */
   hasMedia: (sha256: string) => Promise<boolean>;
@@ -31,6 +33,8 @@ export interface GenerateResult {
   media: Map<string, Uint8Array>;
   generated: string[];
   reused: string[];
+  /** Newly generated lines that failed an automatic check. */
+  flagged: string[];
 }
 
 /**
@@ -62,6 +66,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
   const media = new Map<string, Uint8Array>();
   const generated: string[] = [];
   const reused: string[] = [];
+  const flagged: string[] = [];
 
   for (const line of extractLines(pack, locale)) {
     signal?.throwIfAborted();
@@ -112,6 +117,10 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
       throw new Error(`${where}: the recording is not a usable mp3 of at most 5 MB`);
     }
 
+    const checks = options.inspector
+      ? await options.inspector.inspect(audio, line.text, signal)
+      : undefined;
+    if (checks && checks.issues.length > 0) flagged.push(line.nodeKey);
     const output = { sha256: sha256Hex(audio), bytes: audio.length };
     media.set(output.sha256, audio);
     recordings.set(line.nodeKey, output);
@@ -125,6 +134,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
       seed,
       ...(voice.licence === undefined ? {} : { licence: voice.licence }),
       output,
+      ...(checks ? { checks } : {}),
       review: { state: 'generated', at: now().toISOString() },
     };
     generated.push(line.nodeKey);
@@ -136,5 +146,6 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     media,
     generated,
     reused,
+    flagged,
   };
 }

@@ -20,6 +20,14 @@ const entrySchema = z
     seed: z.number().int().min(0),
     licence: z.string().min(1).max(100).optional(),
     output: z.object({ sha256: sha256Schema, bytes: z.number().int().min(1) }).strict(),
+    /** Automatic check results (ADR 0010 §4); absent when the checks were not run. */
+    checks: z
+      .object({
+        durationSeconds: z.number().min(0),
+        issues: z.array(z.string().min(1).max(300)).max(20),
+      })
+      .strict()
+      .optional(),
     review: z.object({ state: z.enum(REVIEW_STATES), at: z.iso.datetime().optional() }).strict(),
   })
   .strict();
