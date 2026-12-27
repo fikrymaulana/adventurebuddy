@@ -146,9 +146,12 @@ function render(state) {
       const decide = (decision) => () =>
         act('/api/review', { nodeKey: line.nodeKey, sha256: line.sha256, decision });
       if (line.status !== 'rejected') {
-        const approve = element('button', '', 'Approve');
+        const approved = line.status === 'approved';
+        const approve = element('button', '', approved ? 'Approved ✓' : 'Approve');
         approve.type = 'button';
-        approve.disabled = line.status === 'approved' || line.status === 'outdated';
+        approve.disabled = approved || line.status === 'outdated';
+        if (approved) approve.title = 'A person already approved this take';
+        if (line.status === 'outdated') approve.title = 'Generate this line again first';
         if (!approve.disabled) {
           // A person must hear the whole line before it can be approved.
           approve.disabled = true;
