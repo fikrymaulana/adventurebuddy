@@ -48,6 +48,7 @@ export interface GenerateSummary {
   flagged: string[];
   autoApproved: string[];
   spotChecks: string[];
+  pastApprovals: string[];
 }
 
 /** `narration:generate`: narrates one pack and writes its media, pack.json and lock file. */
@@ -115,6 +116,12 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
       `${String(result.flagged.length)} new line(s) failed an automatic check: listen to them first.`,
     );
   }
+  if (result.pastApprovals.length > 0) {
+    log(
+      `${String(result.pastApprovals.length)} earlier approval(s) counted for the voice track ` +
+        'record (made before trust mode).',
+    );
+  }
   const needPerson = result.generated.length - result.autoApproved.length;
   if (result.autoApproved.length > 0) {
     log(
@@ -138,5 +145,6 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
     flagged: result.flagged,
     autoApproved: result.autoApproved,
     spotChecks: result.spotChecks,
+    pastApprovals: result.pastApprovals,
   };
 }

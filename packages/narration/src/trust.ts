@@ -164,6 +164,34 @@ export function recordDecision(
   return withTrack(trust, id, next);
 }
 
+/**
+ * Adds a person's approval that was made before the line had a voice track (a lock entry written
+ * before trust mode existed), at the time it was made. Adds nothing if the track already holds a
+ * decision on that recording, so running it again changes nothing.
+ */
+export function recordPastApproval(
+  trust: TrustRegistry,
+  id: string,
+  event: Pick<TrustEvent, 'contentKey' | 'nodeKey' | 'sha256'>,
+  at: string,
+): TrustRegistry {
+  const track = trust.tracks[id];
+  if (!track) return trust;
+  const known = track.events.some(
+    (past) =>
+      past.sha256 === event.sha256 &&
+      past.contentKey === event.contentKey &&
+      past.nodeKey === event.nodeKey,
+  );
+  if (known) return trust;
+  const added: TrustEvent = { ...event, at, decision: 'approved', spotCheck: false };
+  // Keep the events oldest first: the recent-decision window reads their order.
+  const events = [...track.events, added]
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .slice(-MAX_EVENTS);
+  return withTrack(trust, id, { ...track, events });
+}
+
 /** Records one newly generated line's automatic checks; a run of failures demotes the track. */
 export function recordChecks(
   trust: TrustRegistry,

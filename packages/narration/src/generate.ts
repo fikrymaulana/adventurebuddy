@@ -10,6 +10,7 @@ import { applyNarration, type Recording } from './pack-writer.ts';
 import {
   emptyTrust,
   ensureTrack,
+  recordPastApproval,
   isTrusted,
   recordChecks,
   trackId,
@@ -52,6 +53,8 @@ export interface GenerateResult {
   /** New lines a trusted track approved on its own, and those drawn for a spot check. */
   autoApproved: string[];
   spotChecks: string[];
+  /** Reused lines whose approval the track did not hold yet, now counted for it. */
+  pastApprovals: string[];
   /** The registry with every track used, check results, and any demotion. */
   trust: TrustRegistry;
 }
@@ -88,6 +91,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
   const flagged: string[] = [];
   const autoApproved: string[] = [];
   const spotChecks: string[] = [];
+  const pastApprovals: string[] = [];
   const random = options.random ?? Math.random;
   let trust = options.trust ?? emptyTrust();
 
@@ -129,6 +133,18 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
       prior.review.state !== 'rejected' &&
       (media.has(prior.output.sha256) || (await options.hasMedia(prior.output.sha256)))
     ) {
+      if (prior.review.state === 'approved' && prior.review.at !== undefined) {
+        // A person's approval the track does not hold yet (made before trust mode existed):
+        // count it once, at the time it was made.
+        const before = trust;
+        trust = recordPastApproval(
+          trust,
+          track,
+          { contentKey: pack.contentKey, nodeKey: line.nodeKey, sha256: prior.output.sha256 },
+          prior.review.at,
+        );
+        if (trust !== before) pastApprovals.push(line.nodeKey);
+      }
       // The track follows the current profile name, which is not part of the input hash.
       entries[line.nodeKey] = { ...prior, profile: voice.profile, track };
       recordings.set(line.nodeKey, prior.output);
@@ -198,6 +214,7 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     flagged,
     autoApproved,
     spotChecks,
+    pastApprovals,
     trust,
   };
 }

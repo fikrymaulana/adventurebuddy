@@ -12,6 +12,7 @@ import {
   promote,
   recordChecks,
   recordDecision,
+  recordPastApproval,
   serialiseTrust,
   trackId,
   trackRecord,
@@ -49,6 +50,10 @@ function withRecord(approved: number, packs: number, rejected = 0): TrustRegistr
     );
   }
   return trust;
+}
+
+function fail(): never {
+  throw new Error('no track');
 }
 
 const trusted = () => promote(withRecord(50, 2), id, at);
@@ -135,6 +140,23 @@ describe('promotion', () => {
   });
 });
 
+describe('past approvals', () => {
+  it('are kept in time order and never counted twice', () => {
+    const late = recordDecision(
+      ensureTrack(emptyTrust(), input),
+      id,
+      { contentKey: 'p', nodeKey: 'b', sha256: hex(2), decision: 'approved', spotCheck: false },
+      at,
+    );
+    const ref = { contentKey: 'p', nodeKey: 'a', sha256: hex(1) };
+    const early = '2026-12-20T10:00:00.000Z';
+    const added = recordPastApproval(late, id, ref, early);
+    expect(added.tracks[id]?.events.map((e) => e.nodeKey)).toEqual(['a', 'b']);
+    expect(recordPastApproval(added, id, ref, early)).toBe(added);
+    expect(recordPastApproval(added, 'ffffffffffffffff', ref, early)).toBe(added);
+  });
+});
+
 describe('demotion', () => {
   const spot = {
     contentKey: 'pack-9',
@@ -211,6 +233,36 @@ describe('generating with trust', () => {
     expect(checked.flagged).toHaveLength(9);
     // The third failure in a row demotes the track for the rest of the run.
     expect(checked.trust.tracks[id]?.mode).toBe('supervised');
+  });
+
+  it('counts approvals made before trust mode once, at the time they were made', async () => {
+    const first = await run();
+    const approvedAt = '2026-12-25T08:00:00.000Z';
+    // A lock written before trust mode: approved by a person, no track, no trust registry.
+    const entries = Object.fromEntries(
+      Object.entries(first.lock.entries).map(([key, entry]) => {
+        const legacy = { ...entry, review: { state: 'approved' as const, at: approvedAt } };
+        delete legacy.track;
+        return [key, legacy];
+      }),
+    );
+    const lock = { ...first.lock, entries };
+    const stored = () => Promise.resolve(true);
+
+    const second = await run({ lock, hasMedia: stored });
+    expect(second.generated).toEqual([]);
+    expect(second.pastApprovals).toHaveLength(9);
+    const events = second.trust.tracks[id]?.events ?? [];
+    expect(events).toHaveLength(9);
+    expect(
+      events.every((e) => e.decision === 'approved' && !e.spotCheck && e.at === approvedAt),
+    ).toBe(true);
+    expect(trackRecord(second.trust.tracks[id] ?? fail()).approvedLines).toBe(9);
+
+    // Running again adds nothing: each recording is counted once.
+    const third = await run({ lock: second.lock, trust: second.trust, hasMedia: stored });
+    expect(third.pastApprovals).toEqual([]);
+    expect(third.trust.tracks[id]?.events).toHaveLength(9);
   });
 
   it('records a rejected spot check and demotes the track', async () => {

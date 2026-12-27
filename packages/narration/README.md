@@ -67,7 +67,9 @@ voice settings and post-processing. Changing any of them, an audio.cpp upgrade i
 starts a new track, and every new track is `supervised`: each line needs a person.
 
 The tracks live in `narration.trust.json` (private, beside the narration config). Every
-approval and rejection on the review page is added to its track's record.
+approval and rejection on the review page is added to its track's record. A line approved before
+trust mode existed is added once, at the time it was approved, the next time
+`narration:generate` reuses it.
 
 ```bash
 pnpm narration:trust narration.trust.json                    # every track and its record
