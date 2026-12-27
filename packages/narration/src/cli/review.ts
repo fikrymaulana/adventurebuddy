@@ -1,7 +1,7 @@
 /**
  * Opens a local page to listen to, approve and reject a pack's narration (ADR 0010 §4).
- * Usage: pnpm narration:review <pack-directory> [--lock <file>] [--config <file>] [--port <n>]
- *        [--post-process ffmpeg|passthrough]
+ * Usage: pnpm narration:review <pack-directory> [--lock <file>] [--config <file>] [--trust <file>]
+ *        [--port <n>] [--post-process ffmpeg|passthrough]
  * "New take" on the page is offered when a narration config is found.
  */
 import { readPackDirectory } from '@adventure-buddy/content-provider';
@@ -9,12 +9,12 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createEngines } from '../engines.ts';
 import { runGenerate } from './generate-command.ts';
-import { defaultConfigPath, defaultLockPath, exists } from './files.ts';
+import { defaultConfigPath, defaultLockPath, defaultTrustPath, exists } from './files.ts';
 import { prettierFormatter } from './prettier.ts';
 import { startReviewServer } from './review-server.ts';
 
 const usage =
-  'Usage: pnpm narration:review <pack-directory> [--lock <file>] [--config <file>] ' +
+  'Usage: pnpm narration:review <pack-directory> [--lock <file>] [--config <file>] [--trust <file>] ' +
   '[--port <n>] [--post-process ffmpeg|passthrough]';
 
 const { values, positionals } = parseArgs({
@@ -22,6 +22,7 @@ const { values, positionals } = parseArgs({
   options: {
     lock: { type: 'string' },
     config: { type: 'string' },
+    trust: { type: 'string' },
     port: { type: 'string', default: '0' },
     'post-process': { type: 'string', default: 'ffmpeg' },
     help: { type: 'boolean', short: 'h' },
@@ -48,12 +49,14 @@ if (values.help || target === undefined || extra.length > 0) {
       ? resolve(values.lock)
       : defaultLockPath(packDirectory, pack.contentKey);
     const configPath = values.config ? resolve(values.config) : defaultConfigPath(packDirectory);
+    const trustPath = values.trust ? resolve(values.trust) : defaultTrustPath(packDirectory);
     const canRegenerate = await exists(configPath);
     const format = await prettierFormatter();
 
     const server = await startReviewServer({
       packDirectory,
       lockPath,
+      trustPath,
       locale: 'en',
       port,
       ...(canRegenerate
@@ -63,6 +66,7 @@ if (values.help || target === undefined || extra.length > 0) {
                 packDirectory,
                 configPath,
                 lockPath,
+                trustPath,
                 locale: 'en',
                 postProcess,
                 ...(process.env.NARRATION_FFMPEG

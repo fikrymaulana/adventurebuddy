@@ -14,6 +14,7 @@ pnpm narration:generate <pack-directory>
 | ----------------------- | --------------------------------------------------- |
 | `--config <file>`       | `narration.config.json` beside the pack directory   |
 | `--lock <file>`         | `<contentKey>.narration.lock.json` beside the pack  |
+| `--trust <file>`        | `narration.trust.json` beside the pack directory    |
 | `--locale en`           | `en`, the only locale for now                       |
 | `--post-process ffmpeg` | `passthrough` skips ffmpeg and the automatic checks |
 
@@ -26,10 +27,10 @@ Each run:
 3. reuses lines whose text, voice, engine version and post-processing are unchanged;
 4. synthesises the rest, then trims, normalises to −16 LUFS and encodes mono 44.1 kHz mp3;
 5. runs the automatic checks: length for the number of words, pauses, level and clipping;
-6. writes the media, then `pack.json`, then the lock file.
+6. writes the media, then `pack.json`, then the lock file, then the trust registry.
 
-A failed run leaves `pack.json` as it was. Every new line is `generated` in the lock file and
-needs a person to approve it before publishing.
+A failed run leaves `pack.json` as it was. A new line is `generated` in the lock file and needs
+a person to approve it before publishing, unless its voice track is trusted (see Trust mode).
 
 The lock file stays beside the pack, never inside it, so it is not uploaded with a version.
 
@@ -40,13 +41,14 @@ pnpm narration:review <pack-directory>
 ```
 
 Opens a local page (printed in the terminal, on 127.0.0.1 only) that lists each line with its
-text, recording and check results, lines that need attention first.
+text, recording and check results: spot checks first, then lines that need attention.
 
 - **Approve** unlocks once the recording has been played to the end.
 - **Reject** marks the line; the next `narration:generate` makes a new take with a new seed.
 - **New take** rejects and regenerates at once. It appears when a narration config is found.
 
-Decisions are written to the lock file straight away.
+Decisions are written straight away: to the lock file, and to the voice track's record in the
+trust registry (`--trust <file>`, default beside the pack directory).
 
 ## Check a pack is ready to publish
 
@@ -55,8 +57,33 @@ pnpm narration:verify <directory ...>
 ```
 
 Validates each pack and fails unless every narrated node carries the exact recording a person
-approved. Auto-approved lines are refused until trust mode exists (ADR 0010 §4). Run it before
-publishing a narrated pack.
+approved, or one auto-approved by a voice track that is trusted now. Pending spot checks do
+not block. Run it before publishing a narrated pack. `--trust <file>` names the registry.
+
+## Trust mode
+
+Trust belongs to a **voice track**: one profile and locale with one engine version, model,
+voice settings and post-processing. Changing any of them, an audio.cpp upgrade included,
+starts a new track, and every new track is `supervised`: each line needs a person.
+
+The tracks live in `narration.trust.json` (private, beside the narration config). Every
+approval and rejection on the review page is added to its track's record.
+
+```bash
+pnpm narration:trust narration.trust.json                    # every track and its record
+pnpm narration:trust narration.trust.json --promote <track>  # the owner, at a terminal
+pnpm narration:trust narration.trust.json --demote <track> --reason "…"
+```
+
+- **Promotion** is the owner's decision. It is refused until the track has 50 approved lines
+  from at least 2 packs and at most 1 rejection in its last 30 decisions. It then asks the
+  owner to type the track id at a terminal, so no script can promote a track.
+- **Trusted:** a new line that passes every automatic check is `auto-approved`, and 10% of
+  them are drawn for a spot check, shown first on the review page. A line that fails a check,
+  or was not checked (`--post-process passthrough`), still needs a person.
+- **Demotion** is automatic: rejecting any auto-approved line, or 3 new lines in a row failing
+  an automatic check, makes the track supervised again. Its auto-approved lines then need a
+  person before `narration:verify` passes.
 
 ## Config
 

@@ -8,6 +8,7 @@ import { createFakeEngine } from '../fake-engine.ts';
 import { parseLock, type NarrationLock } from '../lock.ts';
 import type { ReviewLine } from '../review.ts';
 import { demoPackDirectory } from '../test-helpers.ts';
+import { parseTrust } from '../trust.ts';
 import { runGenerate } from './generate-command.ts';
 import { startReviewServer, type ReviewServer, type ReviewServerOptions } from './review-server.ts';
 
@@ -50,7 +51,14 @@ afterEach(async () => {
 });
 
 async function start(overrides: Partial<ReviewServerOptions> = {}) {
-  server = await startReviewServer({ packDirectory, lockPath, locale: 'en', token, ...overrides });
+  server = await startReviewServer({
+    packDirectory,
+    lockPath,
+    trustPath: join(root, 'narration.trust.json'),
+    locale: 'en',
+    token,
+    ...overrides,
+  });
   port = Number(new URL(server.url).port);
   return server;
 }
@@ -161,6 +169,30 @@ describe('narration:review server', () => {
     expect(reply.status).toBe(200);
     expect(lines(reply).find((line) => line.nodeKey === 'welcome')?.status).toBe('approved');
     expect((await readLock()).entries.welcome?.review.state).toBe('approved');
+  });
+
+  it("adds the decision to its voice track's record", async () => {
+    await start();
+    const entry = (await readLock()).entries.welcome;
+    if (!entry?.track) throw new Error('no welcome entry with a track');
+    await api('/api/review', {
+      nodeKey: 'welcome',
+      sha256: entry.output.sha256,
+      decision: 'approved',
+    });
+    const trust = parseTrust(
+      JSON.parse(await readFile(join(root, 'narration.trust.json'), 'utf8')),
+    );
+    expect(trust.tracks[entry.track]?.events).toEqual([
+      {
+        at: expect.any(String) as string,
+        contentKey: 'colour-hunt',
+        nodeKey: 'welcome',
+        sha256: entry.output.sha256,
+        decision: 'approved',
+        spotCheck: false,
+      },
+    ]);
   });
 
   it('refuses a decision on a recording the page did not play', async () => {

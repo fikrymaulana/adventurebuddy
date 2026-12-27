@@ -53,7 +53,9 @@ article h2 { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline;
 .status { font-weight: 600; }
 .status.approved { color: var(--ok); }
 .status.generated { color: var(--warn); }
-.status.rejected, .status.missing, .status.unknown-recording, .status.outdated, .status.auto-approved { color: var(--bad); }
+.status.auto-approved { color: var(--ok); }
+.status.rejected, .status.missing, .status.unknown-recording, .status.outdated { color: var(--bad); }
+.spot { font-weight: 600; color: var(--warn); }
 .text { margin: 0.5rem 0; font-size: 1.125rem; }
 .issues { margin: 0.25rem 0; color: var(--bad); }
 audio { display: block; width: 100%; margin: 0.5rem 0; }
@@ -107,10 +109,13 @@ async function call(path, body) {
 function render(state) {
   const counts = {};
   for (const line of state.lines) counts[line.status] = (counts[line.status] || 0) + 1;
-  const waiting = state.lines.length - (counts.approved || 0);
+  const auto = counts['auto-approved'] || 0;
+  const spots = state.lines.filter((line) => line.spotCheck).length;
   summaryElement.textContent =
     state.contentKey + '@' + state.version + ': ' + state.lines.length + ' lines, ' +
-    (counts.approved || 0) + ' approved, ' + waiting + ' not ready to publish.';
+    (counts.approved || 0) + ' approved, ' + auto + ' auto-approved' +
+    (spots > 0 ? ' (' + spots + ' spot check' + (spots === 1 ? '' : 's') + ' to listen to)' : '') +
+    ', ' + (state.lines.length - (counts.approved || 0) - auto) + ' waiting for a person.';
 
   linesElement.replaceChildren();
   for (const line of state.lines) {
@@ -118,6 +123,7 @@ function render(state) {
     const heading = element('h2');
     heading.append(element('span', '', line.nodeKey));
     heading.append(element('span', 'status ' + line.status, labels[line.status] || line.status));
+    if (line.spotCheck) heading.append(element('span', 'spot', 'Spot check'));
     if (line.durationSeconds !== undefined) {
       heading.append(element('span', 'meta', line.durationSeconds.toFixed(1) + ' s'));
     }

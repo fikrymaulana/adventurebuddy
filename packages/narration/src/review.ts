@@ -1,6 +1,7 @@
 import type { Pack } from '@adventure-buddy/adventure-engine';
 import { extractLines, type NarrationLocale } from './extract.ts';
 import type { NarrationLock } from './lock.ts';
+import { isTrusted, recordDecision, type TrustRegistry } from './trust.ts';
 
 /**
  * Where a line stands for publishing (ADR 0010 §4). The lock file's review states, plus three
@@ -29,10 +30,16 @@ export interface ReviewLine {
   durationSeconds?: number;
   issues: string[];
   reviewedAt?: string;
+  /** An auto-approved line drawn for a person to listen to. */
+  spotCheck?: boolean;
 }
 
-/** Lines that need a person come first: failed checks, then new, rejected, broken, approved. */
+/**
+ * Lines that need a person come first: spot checks, failed checks, then new, rejected, broken,
+ * approved.
+ */
 function priority(line: ReviewLine): number {
+  if (line.spotCheck) return -1;
   if (line.status === 'generated') return line.issues.length > 0 ? 0 : 1;
   if (line.status === 'rejected') return 2;
   if (line.status === 'approved' || line.status === 'auto-approved') return 4;
@@ -53,6 +60,7 @@ export function reviewLines(pack: Pack, lock: NarrationLock, locale: NarrationLo
           ...(entry.spoken === undefined ? {} : { spoken: entry.spoken }),
           ...(entry.checks ? { durationSeconds: entry.checks.durationSeconds } : {}),
           ...(entry.review.at === undefined ? {} : { reviewedAt: entry.review.at }),
+          ...(entry.review.spotCheck === 'pending' ? { spotCheck: true } : {}),
         }
       : {};
 
@@ -99,27 +107,66 @@ export function recordReview(
   };
 }
 
+/**
+ * A person's decision recorded in both files: the lock file, and the voice track's record in
+ * the trust registry. Rejecting an auto-approved line demotes its track (ADR 0010 §4).
+ */
+export function recordReviewAndTrust(
+  lock: NarrationLock,
+  trust: TrustRegistry,
+  nodeKey: string,
+  sha256: string,
+  decision: ReviewDecision,
+  now: Date = new Date(),
+): { lock: NarrationLock; trust: TrustRegistry } {
+  const entry = lock.entries[nodeKey];
+  const next = recordReview(lock, nodeKey, sha256, decision, now);
+  if (entry?.track === undefined) return { lock: next, trust };
+  return {
+    lock: next,
+    trust: recordDecision(
+      trust,
+      entry.track,
+      {
+        contentKey: lock.contentKey,
+        nodeKey,
+        sha256,
+        decision,
+        spotCheck: entry.review.state === 'auto-approved',
+      },
+      now,
+    ),
+  };
+}
+
 const problemText: Record<Exclude<LineStatus, 'approved'>, string> = {
   generated: 'not reviewed yet',
   rejected: 'rejected: generate a new take and review it',
   missing: 'has no narration recording',
   'unknown-recording': 'its recording is not in the lock file',
   outdated: 'its text changed after the recording was made',
-  // Trust mode (ADR 0010 §4) is not built yet, so no track can be trusted.
-  'auto-approved': 'auto-approved, but no voice track is trusted',
+  'auto-approved': 'auto-approved, but its voice track is not trusted now',
 };
 
 /**
- * Why a pack is not ready to publish with narration, in `supervised` mode: every narrated node
- * must carry the exact recording a person approved. Empty when it is ready.
+ * Why a pack is not ready to publish with narration: every narrated node must carry the exact
+ * recording a person approved, or one auto-approved by a voice track that is trusted now
+ * (ADR 0010 §4). Pending spot checks do not block. Empty when it is ready.
  */
-export function approvalProblems(pack: Pack, lock: NarrationLock, locale: NarrationLocale) {
+export function approvalProblems(
+  pack: Pack,
+  lock: NarrationLock,
+  locale: NarrationLocale,
+  trust?: TrustRegistry,
+) {
   if (lock.contentKey !== pack.contentKey) {
     return [`the lock file is for "${lock.contentKey}", not "${pack.contentKey}"`];
   }
   const problems: string[] = [];
   for (const { nodeKey, status } of reviewLines(pack, lock, locale)) {
-    if (status !== 'approved') problems.push(`node "${nodeKey}": ${problemText[status]}`);
+    if (status === 'approved') continue;
+    if (status === 'auto-approved' && isTrusted(trust, lock.entries[nodeKey]?.track)) continue;
+    problems.push(`node "${nodeKey}": ${problemText[status]}`);
   }
   return problems;
 }

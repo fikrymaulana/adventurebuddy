@@ -53,7 +53,7 @@ describe('narration:generate', () => {
       expect(asset?.sha256).toBe(lock.entries[key]?.output.sha256);
     }
     expect(log[0]).toBe('colour-hunt@1.0.0: 9 lines, 9 generated, 0 reused');
-    expect(log).toContain('Every new line needs a person to approve it before publishing.');
+    expect(log).toContain('9 new line(s) need a person to approve them before publishing.');
   });
 
   it('reuses every line on a second run', async () => {

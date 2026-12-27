@@ -1,6 +1,7 @@
 import { access, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { emptyLock, parseLock, type NarrationLock } from '../lock.ts';
+import { emptyTrust, parseTrust, type TrustRegistry } from '../trust.ts';
 
 export async function readJson(path: string, what: string): Promise<unknown> {
   let text: string;
@@ -35,4 +36,13 @@ export async function readLockFile(path: string, contentKey: string): Promise<Na
   return (await exists(path))
     ? parseLock(await readJson(path, 'narration lock file'))
     : emptyLock(contentKey);
+}
+
+/** `narration.trust.json` beside the pack directory, like the narration config. */
+export const defaultTrustPath = (packDirectory: string) =>
+  join(dirname(packDirectory), 'narration.trust.json');
+
+/** The trust registry, or an empty one (every track supervised) when there is none yet. */
+export async function readTrustFile(path: string): Promise<TrustRegistry> {
+  return (await exists(path)) ? parseTrust(await readJson(path, 'trust registry')) : emptyTrust();
 }

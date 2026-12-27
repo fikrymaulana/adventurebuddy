@@ -104,7 +104,7 @@ describe('approvalProblems', () => {
     expect(approvalProblems(pack, approveAll(lock), 'en')).toEqual([]);
   });
 
-  it('does not accept auto-approved lines while no voice track can be trusted', async () => {
+  it('does not accept auto-approved lines without a trusted voice track', async () => {
     const { pack, lock } = await narrated();
     const approved = approveAll(lock);
     const key = Object.keys(approved.entries)[0] ?? '';
@@ -112,7 +112,7 @@ describe('approvalProblems', () => {
     const entry = copy.entries[key];
     if (entry) entry.review = { state: 'auto-approved', at: at.toISOString() };
     expect(approvalProblems(pack, copy, 'en')).toEqual([
-      `node "${key}": auto-approved, but no voice track is trusted`,
+      `node "${key}": auto-approved, but its voice track is not trusted now`,
     ]);
   });
 

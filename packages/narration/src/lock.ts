@@ -17,6 +17,11 @@ const entrySchema = z
     spoken: z.string().min(1).max(4000).optional(),
     locale: z.string().min(2).max(35),
     profile: keySchema,
+    /** The voice track (ADR 0010 §4) that made the line; absent in lock files from before. */
+    track: z
+      .string()
+      .regex(/^[0-9a-f]{16}$/)
+      .optional(),
     engine: z.object({ id: z.string().min(1), version: z.string().min(1) }).strict(),
     postProcess: z.string().min(1),
     seed: z.number().int().min(0),
@@ -30,7 +35,14 @@ const entrySchema = z
       })
       .strict()
       .optional(),
-    review: z.object({ state: z.enum(REVIEW_STATES), at: z.iso.datetime().optional() }).strict(),
+    review: z
+      .object({
+        state: z.enum(REVIEW_STATES),
+        at: z.iso.datetime().optional(),
+        /** An auto-approved line drawn for a person to listen to; it does not block publishing. */
+        spotCheck: z.literal('pending').optional(),
+      })
+      .strict(),
   })
   .strict();
 export type LockEntry = z.infer<typeof entrySchema>;

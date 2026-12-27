@@ -278,7 +278,11 @@ Starting candidates, based on audio.cpp's own tables and not yet listened to:
 5. The `audiocpp-cli` adapter with its settings schema, plus a manual smoke script (not run in
    CI). Then `narration:compare` and a listening session against the ElevenLabs voice.
 6. Trust mode: track fingerprints, `narration:trust`, spot-check sampling and automatic
-   demotion.
+   demotion (built 2026-12-26). Tracks and every person's decision are kept in a private
+   `narration.trust.json` beside the narration config, because rejections must be counted
+   after the lock file has moved on to a new take. Promotion asks the owner to type the track
+   id at a terminal and cannot be scripted. "A run of failed automatic checks" is 3 new lines
+   in a row, and rejecting any auto-approved line, spot check or not, demotes the track.
 7. The `audiocpp-http` adapter (built, 2026-12-26: the owner runs `audiocpp_server` on a home
    server, bound to its loopback and reached through an SSH tunnel, because the server has no
    authentication). Optional: the ASR round-trip check.

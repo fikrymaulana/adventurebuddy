@@ -22,3 +22,4 @@ export {
   type AudioCppHttpOptions,
   type AudioCppHttpSettings,
 } from './audiocpp-http-engine.ts';
+export * from './trust.ts';

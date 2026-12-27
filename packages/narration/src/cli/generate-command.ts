@@ -13,7 +13,15 @@ import {
   writeNarratedPack,
   type JsonFormatter,
 } from '../pack-writer.ts';
-import { defaultConfigPath, defaultLockPath, exists, readJson } from './files.ts';
+import { serialiseTrust } from '../trust.ts';
+import {
+  defaultConfigPath,
+  defaultLockPath,
+  defaultTrustPath,
+  exists,
+  readJson,
+  readTrustFile,
+} from './files.ts';
 
 export interface GenerateCommand {
   packDirectory: string;
@@ -21,6 +29,8 @@ export interface GenerateCommand {
   configPath?: string;
   /** Default: `<contentKey>.narration.lock.json` beside the pack directory, never inside it. */
   lockPath?: string;
+  /** Default: `narration.trust.json` beside the pack directory. */
+  trustPath?: string;
   locale: NarrationLocale;
   /** `passthrough` skips ffmpeg and the checks; only for engines that already write mp3. */
   postProcess: 'ffmpeg' | 'passthrough';
@@ -36,6 +46,8 @@ export interface GenerateSummary {
   generated: string[];
   reused: string[];
   flagged: string[];
+  autoApproved: string[];
+  spotChecks: string[];
 }
 
 /** `narration:generate`: narrates one pack and writes its media, pack.json and lock file. */
@@ -44,6 +56,8 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
   const { pack } = await readPackDirectory(packDirectory);
   const configPath = command.configPath ?? defaultConfigPath(packDirectory);
   const lockPath = command.lockPath ?? defaultLockPath(packDirectory, pack.contentKey);
+  const trustPath = command.trustPath ?? defaultTrustPath(packDirectory);
+  const trust = await readTrustFile(trustPath);
 
   const config = narrationConfigSchema.parse(await readJson(configPath, 'narration config'));
   const lock: NarrationLock | undefined = (await exists(lockPath))
@@ -66,6 +80,7 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
     postProcessor,
     ...(inspector ? { inspector } : {}),
     ...(lock ? { lock } : {}),
+    trust,
     hasMedia: (sha256) => exists(join(packDirectory, narrationMediaPath(sha256))),
     ...(command.signal ? { signal: command.signal } : {}),
   });
@@ -75,6 +90,7 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
   });
   // Written after the pack: if this fails, the next run regenerates instead of trusting stale data.
   await writeFileAtomic(lockPath, serialiseLock(result.lock));
+  await writeFileAtomic(trustPath, serialiseTrust(result.trust));
 
   const total = result.generated.length + result.reused.length;
   log(
@@ -86,7 +102,10 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
     const entry = result.lock.entries[key];
     const checks = entry?.checks;
     const duration = checks ? `${checks.durationSeconds.toFixed(1)} s` : '';
-    const status = !checks ? 'not checked' : checks.issues.length === 0 ? 'ok' : 'needs attention';
+    let status = !checks ? 'not checked' : checks.issues.length === 0 ? 'ok' : 'needs attention';
+    if (entry?.review.state === 'auto-approved') {
+      status += entry.review.spotCheck ? ', auto-approved, spot check' : ', auto-approved';
+    }
     log(`  ${key.padEnd(width)}  ${duration.padStart(6)}  ${status}`);
     for (const issue of checks?.issues ?? []) log(`      - ${issue}`);
   }
@@ -96,7 +115,28 @@ export async function runGenerate(command: GenerateCommand): Promise<GenerateSum
       `${String(result.flagged.length)} new line(s) failed an automatic check: listen to them first.`,
     );
   }
-  if (result.generated.length > 0)
-    log('Every new line needs a person to approve it before publishing.');
-  return { lockPath, generated: result.generated, reused: result.reused, flagged: result.flagged };
+  const needPerson = result.generated.length - result.autoApproved.length;
+  if (result.autoApproved.length > 0) {
+    log(
+      `${String(result.autoApproved.length)} line(s) auto-approved by a trusted voice track; ` +
+        `${String(result.spotChecks.length)} drawn for a spot check.`,
+    );
+  }
+  if (needPerson > 0) {
+    log(`${String(needPerson)} new line(s) need a person to approve them before publishing.`);
+  }
+  for (const [id, track] of Object.entries(result.trust.tracks)) {
+    const before = trust.tracks[id];
+    if (before?.mode === 'trusted' && track.mode === 'supervised') {
+      log(`Voice track ${id} is supervised again: ${track.changes.at(-1)?.reason ?? ''}`);
+    }
+  }
+  return {
+    lockPath,
+    generated: result.generated,
+    reused: result.reused,
+    flagged: result.flagged,
+    autoApproved: result.autoApproved,
+    spotChecks: result.spotChecks,
+  };
 }

@@ -8,13 +8,16 @@ import { z } from 'zod';
 import type { NarrationLocale } from '../extract.ts';
 import { serialiseLock } from '../lock.ts';
 import { narrationMediaPath, writeFileAtomic } from '../pack-writer.ts';
-import { recordReview, reviewLines } from '../review.ts';
-import { readLockFile } from './files.ts';
+import { recordReviewAndTrust, reviewLines } from '../review.ts';
+import { serialiseTrust } from '../trust.ts';
+import { readLockFile, readTrustFile } from './files.ts';
 import { reviewPage, reviewScript, reviewStyles } from './review-page.ts';
 
 export interface ReviewServerOptions {
   packDirectory: string;
   lockPath: string;
+  /** The trust registry that records every decision for its voice track (ADR 0010 §4). */
+  trustPath: string;
   locale: NarrationLocale;
   /** Makes new takes for rejected lines. Without it the page offers approve and reject only. */
   regenerate?: (signal: AbortSignal) => Promise<void>;
@@ -165,13 +168,16 @@ export async function startReviewServer(options: ReviewServerOptions): Promise<R
 
   async function decide(nodeKey: string, sha256: string, decision: 'approved' | 'rejected') {
     const { lock } = await state();
+    const trust = await readTrustFile(options.trustPath);
     let next;
     try {
-      next = recordReview(lock, nodeKey, sha256, decision, now());
+      next = recordReviewAndTrust(lock, trust, nodeKey, sha256, decision, now());
     } catch (error) {
       throw new HttpError(409, error instanceof Error ? error.message : String(error));
     }
-    await writeFileAtomic(lockPath, serialiseLock(next));
+    // The track's record first: a lost decision there only delays trust, never grants it.
+    await writeFileAtomic(options.trustPath, serialiseTrust(next.trust));
+    await writeFileAtomic(lockPath, serialiseLock(next.lock));
   }
 
   async function handle(request: IncomingMessage, response: ServerResponse) {

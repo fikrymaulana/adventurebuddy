@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NarrationLocale } from '../extract.ts';
 import { approvalProblems } from '../review.ts';
-import { defaultLockPath, exists, readLockFile } from './files.ts';
+import { defaultLockPath, defaultTrustPath, exists, readLockFile, readTrustFile } from './files.ts';
 
 export interface VerifyResult {
   directory: string;
@@ -21,12 +21,14 @@ export function packDirectories(directory: string): string[] {
 
 /**
  * `narration:verify`: the pack is valid and every narrated node carries the recording a person
- * approved (ADR 0010 §4, supervised mode). Run it before publishing a narrated pack.
+ * approved, or one auto-approved by a voice track trusted now (ADR 0010 §4). Run it before
+ * publishing a narrated pack.
  */
 export async function verifyNarration(
   directory: string,
   locale: NarrationLocale,
   lockPath?: string,
+  trustPath?: string,
 ): Promise<VerifyResult> {
   try {
     const { pack } = await readPackDirectory(directory);
@@ -35,10 +37,11 @@ export async function verifyNarration(
       return { directory, contentKey: pack.contentKey, problems: [`no lock file at ${path}`] };
     }
     const lock = await readLockFile(path, pack.contentKey);
+    const trust = await readTrustFile(trustPath ?? defaultTrustPath(directory));
     return {
       directory,
       contentKey: pack.contentKey,
-      problems: approvalProblems(pack, lock, locale),
+      problems: approvalProblems(pack, lock, locale, trust),
     };
   } catch (error) {
     return { directory, problems: [error instanceof Error ? error.message : String(error)] };

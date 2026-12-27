@@ -7,6 +7,15 @@ import { extractLines, type NarrationLocale } from './extract.ts';
 import { applyLexicon } from './lexicon.ts';
 import { emptyLock, lineInputHash, type LockEntry, type NarrationLock } from './lock.ts';
 import { applyNarration, type Recording } from './pack-writer.ts';
+import {
+  emptyTrust,
+  ensureTrack,
+  isTrusted,
+  recordChecks,
+  trackId,
+  TRUST_THRESHOLDS,
+  type TrustRegistry,
+} from './trust.ts';
 
 /** The pack format's per-file cap (ADR 0006). */
 const MAX_MEDIA_BYTES = 5 * 1024 * 1024;
@@ -23,6 +32,10 @@ export interface GenerateOptions {
   lock?: NarrationLock;
   /** Whether a recording is already stored beside the pack, so its line can be reused. */
   hasMedia: (sha256: string) => Promise<boolean>;
+  /** Voice tracks and their modes (ADR 0010 §4). Without it every line needs a person. */
+  trust?: TrustRegistry;
+  /** Draws spot checks; default `Math.random`. */
+  random?: () => number;
   signal?: AbortSignal;
   now?: () => Date;
 }
@@ -36,6 +49,11 @@ export interface GenerateResult {
   reused: string[];
   /** Newly generated lines that failed an automatic check. */
   flagged: string[];
+  /** New lines a trusted track approved on its own, and those drawn for a spot check. */
+  autoApproved: string[];
+  spotChecks: string[];
+  /** The registry with every track used, check results, and any demotion. */
+  trust: TrustRegistry;
 }
 
 /**
@@ -68,6 +86,10 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
   const generated: string[] = [];
   const reused: string[] = [];
   const flagged: string[] = [];
+  const autoApproved: string[] = [];
+  const spotChecks: string[] = [];
+  const random = options.random ?? Math.random;
+  let trust = options.trust ?? emptyTrust();
 
   for (const line of extractLines(pack, locale)) {
     signal?.throwIfAborted();
@@ -83,6 +105,15 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     // A rejected line gets another take; otherwise keep the seed, so output stays repeatable.
     const seed = prior ? prior.seed + (prior.review.state === 'rejected' ? 1 : 0) : 0;
     const engineRef = { id: info.id, version: info.version };
+    const trackInput = {
+      profile: voice.profile,
+      locale,
+      engine: engineRef,
+      settings,
+      postProcess: postProcessor.version,
+    };
+    const track = trackId(trackInput);
+    trust = ensureTrack(trust, trackInput);
     const inputHash = lineInputHash({
       // What the engine hears: a lexicon change regenerates exactly the lines it touches.
       text: spoken,
@@ -98,7 +129,8 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
       prior.review.state !== 'rejected' &&
       (media.has(prior.output.sha256) || (await options.hasMedia(prior.output.sha256)))
     ) {
-      entries[line.nodeKey] = prior;
+      // The track follows the current profile name, which is not part of the input hash.
+      entries[line.nodeKey] = { ...prior, profile: voice.profile, track };
       recordings.set(line.nodeKey, prior.output);
       reused.push(line.nodeKey);
       continue;
@@ -123,7 +155,15 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     const checks = options.inspector
       ? await options.inspector.inspect(audio, spoken, signal)
       : undefined;
-    if (checks && checks.issues.length > 0) flagged.push(line.nodeKey);
+    const passed = checks?.issues.length === 0;
+    if (checks && !passed) flagged.push(line.nodeKey);
+    // Read before recording these checks: the line that demotes a track is not approved by it.
+    const trusted = isTrusted(trust, track);
+    if (checks) trust = recordChecks(trust, track, passed, now());
+    const auto = trusted && passed && isTrusted(trust, track);
+    const spotCheck = auto && random() < TRUST_THRESHOLDS.spotCheckRate;
+    if (auto) autoApproved.push(line.nodeKey);
+    if (spotCheck) spotChecks.push(line.nodeKey);
     const output = { sha256: sha256Hex(audio), bytes: audio.length };
     media.set(output.sha256, audio);
     recordings.set(line.nodeKey, output);
@@ -133,13 +173,18 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
       ...(spoken === line.text ? {} : { spoken }),
       locale,
       profile: voice.profile,
+      track,
       engine: engineRef,
       postProcess: postProcessor.version,
       seed,
       ...(voice.licence === undefined ? {} : { licence: voice.licence }),
       output,
       ...(checks ? { checks } : {}),
-      review: { state: 'generated', at: now().toISOString() },
+      review: {
+        state: auto ? 'auto-approved' : 'generated',
+        at: now().toISOString(),
+        ...(spotCheck ? { spotCheck: 'pending' as const } : {}),
+      },
     };
     generated.push(line.nodeKey);
   }
@@ -151,5 +196,8 @@ export async function generateNarration(options: GenerateOptions): Promise<Gener
     generated,
     reused,
     flagged,
+    autoApproved,
+    spotChecks,
+    trust,
   };
 }
